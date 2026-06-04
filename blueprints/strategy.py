@@ -364,17 +364,14 @@ def strategy_detail(strategy_id):
 
             # 只在全量视图下保存报告和更新策略元数据
             if not is_filtered:
-                timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-                report_filename = f"report_{strategy['name']}_{strategy['version']}_{timestamp}.json"
+                # 复用已有报告文件名：避免每次浏览都生成新时间戳，导致 strategies.json 反复 diff
+                report_filename = strategy.get('report_file', '')
+                if not report_filename:
+                    timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+                    report_filename = f"report_{strategy['name']}_{strategy['version']}_{timestamp}.json"
                 report_path = os.path.join(REPORTS_DIR, report_filename)
                 with open(report_path, 'w', encoding='utf-8') as f:
                     json.dump(metrics, f, ensure_ascii=False, indent=2, default=str)
-
-                old_report = strategy.get('report_file', '')
-                if old_report and old_report != report_filename:
-                    old_path = os.path.join(REPORTS_DIR, old_report)
-                    if os.path.exists(old_path):
-                        os.remove(old_path)
 
                 # 更新策略元数据
                 strategy['report_file'] = report_filename
