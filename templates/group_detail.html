@@ -322,7 +322,6 @@
         <span style="font-size:0.78rem; color:var(--text-muted); flex:1; text-align:center;">{{ group.description }}</span>
         {% endif %}
         <div style="display:flex; align-items:center; gap:6px;">
-            <button class="btn btn-ghost btn-sm" style="font-size:0.78rem;" onclick="exportGroupConfig({{ group.id }})" title="导出策略组配置（供影子系统导入）">导出配置</button>
             <a href="{{ url_for('index') }}" class="btn btn-ghost btn-sm" style="font-size:0.8rem;">← 首页</a>
         </div>
     </div>
@@ -1640,29 +1639,5 @@ window.addEventListener('themeChanged', function() {
     if (s) { sessionStorage.removeItem('_scroll'); window.scrollTo(0, parseInt(s)); }
 })();
 
-// ---- 导出策略组配置（供影子系统导入） ----
-function exportGroupConfig(groupId) {
-    fetch('/api/group/' + groupId + '/export-config')
-        .then(r => r.json())
-        .then(data => {
-            if (data.error) { alert('导出失败：' + data.error); return; }
-            var text = JSON.stringify(data, null, 2);
-            navigator.clipboard.writeText(text).then(() => {
-                showToast('策略组配置已复制到剪贴板');
-            }).catch(() => {
-                // clipboard API 失败时用 prompt 兜底
-                prompt('请手动复制以下内容：', text);
-            });
-        })
-        .catch(e => alert('导出失败：' + e.message));
-}
-function showToast(msg) {
-    var el = document.createElement('div');
-    el.textContent = msg;
-    el.style.cssText = 'position:fixed;top:72px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;padding:8px 20px;border-radius:var(--radius);font-size:0.82rem;z-index:9999;opacity:0;transition:opacity 0.3s;';
-    document.body.appendChild(el);
-    requestAnimationFrame(() => { el.style.opacity = '1'; });
-    setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2000);
-}
 </script>
 {% endblock %}

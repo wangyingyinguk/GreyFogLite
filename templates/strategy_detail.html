@@ -556,7 +556,6 @@
             <div style="display:flex;align-items:center;gap:8px;">
                 <a href="{{ url_for('strategy.strategy_docs', strategy_id=strategy.id) }}" class="btn btn-ghost btn-sm" style="font-size:0.78rem;border-color:var(--accent);color:var(--accent);">深度解读</a>
                 <a href="{{ url_for('strategy.strategy_edit', strategy_id=strategy.id) }}" class="btn btn-ghost btn-sm" style="font-size:0.78rem;border-color:var(--accent);color:var(--accent);">编辑策略</a>
-                <button onclick="exportStrategyConfig({{ strategy.id }})" class="btn btn-ghost btn-sm" style="font-size:0.78rem;border-color:var(--accent);color:var(--accent);" title="导出策略配置（供影子系统导入注册）">导出配置</button>
             </div>
         </div>
         <!-- 策略简介区域 -->
@@ -3988,41 +3987,5 @@ details[open] > summary .details-arrow { transform: rotate(90deg); }
 })();
 </script>
 {% endif %}
-
-<!-- ============================== Phase B：导出策略配置 ============================== -->
-<script>
-function exportStrategyConfig(strategyId) {
-    fetch('/api/strategy/' + strategyId + '/export-config')
-        .then(function(r) { return r.json(); })
-        .then(function(data) {
-            if (data.error) { alert('导出失败：' + data.error); return; }
-            var text = JSON.stringify(data, null, 2);
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(text).then(function() {
-                    _exportToast('策略配置已复制到剪贴板，可在影子系统粘贴导入');
-                }).catch(function() {
-                    prompt('请手动复制以下内容：', text);
-                });
-            } else {
-                prompt('请手动复制以下内容：', text);
-            }
-        })
-        .catch(function(e) { alert('导出失败：' + e.message); });
-}
-
-function _exportToast(msg) {
-    var el = document.createElement('div');
-    el.textContent = msg;
-    el.style.cssText = 'position:fixed;top:72px;left:50%;transform:translateX(-50%);' +
-        'background:var(--accent);color:#fff;padding:8px 20px;border-radius:6px;' +
-        'font-size:0.82rem;z-index:9999;opacity:0;transition:opacity 0.3s;';
-    document.body.appendChild(el);
-    requestAnimationFrame(function() { el.style.opacity = '1'; });
-    setTimeout(function() {
-        el.style.opacity = '0';
-        setTimeout(function() { el.remove(); }, 300);
-    }, 2000);
-}
-</script>
 
 {% endblock %}

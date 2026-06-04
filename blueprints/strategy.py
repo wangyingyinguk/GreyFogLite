@@ -536,13 +536,9 @@ def strategy_docs(strategy_id):
     if os.path.exists(source_code_path):
         with open(source_code_path, 'r', encoding='utf-8') as f:
             source_code = f.read()
-    # 云端（shadow 模式）源码文件不存在时标记为"仅本地查看"，本地始终可编辑
-    greyfog_mode = os.environ.get('GREYFOG_MODE', 'full')
-    source_code_local_only = (greyfog_mode == 'shadow' and not source_code)
     return render_template('strategy_docs.html', strategy=strategy,
                            archive=archive, md_content=md_content,
-                           source_code=source_code,
-                           source_code_local_only=source_code_local_only)
+                           source_code=source_code)
 
 
 @bp.route('/api/strategy/<int:strategy_id>/source-code', methods=['POST'])
@@ -760,33 +756,3 @@ def strategies_reorder():
 
     save_strategies(reordered)
     return jsonify({'ok': True})
-
-
-# ============================== Phase B：导出单策略配置 ==============================
-
-@bp.route('/api/strategy/<int:strategy_id>/export-config')
-def strategy_export_config(strategy_id):
-    """导出单策略配置 JSON，供影子系统粘贴导入。
-
-    Phase B：单策略配置使用独立 type 'strategy_config'，与策略组的
-    'strategy_group_config' 区分。前端导入弹窗按 type 分流到不同后端 endpoint。
-    """
-    s = get_strategy(strategy_id)
-    if not s:
-        return jsonify({'error': f'策略 {strategy_id} 不存在'}), 404
-
-    config = {
-        'version': '1.0',
-        'type': 'strategy_config',
-        'exported_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
-        'strategy': {
-            'id': s['id'],
-            'name': s['name'],
-            'pair': s['pair'],
-            'market_type': s.get('market_type', 'swap'),
-            'timeframe': s['timeframe'],
-            'leverage': s['leverage'],
-            'sub_strategy_config': s.get('sub_strategy_config', {}),
-        },
-    }
-    return jsonify(config)

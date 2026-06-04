@@ -407,31 +407,21 @@
     <div class="doc-tab-panel" id="tab-source">
         <div class="source-toolbar">
             <span class="toolbar-title">Pine Script / 策略源代码</span>
-            {% if not source_code_local_only %}
             <div class="toolbar-actions" id="sourceActions">
                 <button class="btn-sm-action" id="btnEditSource" onclick="enterEditMode()">编辑</button>
             </div>
-            {% endif %}
         </div>
 
         <!-- 查看模式 -->
         <div id="sourceViewMode">
             <div id="sourceDisplay" class="source-view" style="display:none;"></div>
-            {% if source_code_local_only %}
-            <div class="doc-empty">
-                <p style="color:var(--text-muted);">源码仅在本地查看</p>
-                <p style="font-size:0.82rem;margin-top:4px;opacity:0.7;">策略源代码未同步到云端，请在本地灰雾平台查看</p>
-            </div>
-            {% else %}
             <div id="sourceEmpty" class="doc-empty" style="display:none;">
                 <p>尚未保存策略源代码</p>
                 <p style="font-size:0.82rem;margin-top:4px;opacity:0.7;">点击「编辑」按钮，粘贴策略的 Pine Script 或其他源代码</p>
             </div>
-            {% endif %}
         </div>
 
-        <!-- 编辑模式（仅源码存在时可用）-->
-        {% if not source_code_local_only %}
+        <!-- 编辑模式 -->
         <div id="sourceEditMode" style="display:none;">
             <textarea id="sourceEditor" class="source-edit-area" placeholder="在此粘贴策略源代码（Pine Script 或其他语言）..."></textarea>
             <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
@@ -439,7 +429,6 @@
                 <button class="btn-sm-action primary" onclick="saveSourceCode()">保存</button>
             </div>
         </div>
-        {% endif %}
     </div>
 </div>
 
