@@ -191,5 +191,5 @@ if __name__ == '__main__':
         _startup()
         tg_init_scheduler()
     _debug = os.environ.get('FLASK_DEBUG', 'true').lower() == 'true'
-    _port = int(os.environ.get('FLASK_PORT', '5001'))
+    _port = int(os.environ.get('FLASK_PORT', '5002'))
     app.run(debug=_debug, host='0.0.0.0', port=_port)
