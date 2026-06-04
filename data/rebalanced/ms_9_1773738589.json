@@ -1,0 +1,450 @@
+{
+  "id": "ms_9_1773738589",
+  "strategy_id": 9,
+  "strategy_name": "大富翁-合约",
+  "mode": "market_state",
+  "custom_name": "大富翁-合约 - 大亏模式",
+  "created_at": "2026-03-17 17:09",
+  "total_decisions": 84,
+  "matched_count": 20,
+  "state_distribution": {
+    "A": 10,
+    "B": 51,
+    "C": 10,
+    "D": 13
+  },
+  "trade_states": {
+    "1": "D",
+    "2": "D",
+    "3": "D",
+    "4": "B",
+    "5": "A",
+    "6": "A",
+    "7": "B",
+    "8": "D",
+    "9": "B",
+    "10": "B",
+    "11": "B",
+    "12": "B",
+    "13": "C",
+    "14": "B",
+    "15": "B",
+    "16": "B",
+    "17": "B",
+    "18": "B",
+    "19": "B",
+    "20": "D",
+    "21": "C",
+    "22": "B",
+    "23": "B",
+    "24": "B",
+    "25": "B",
+    "26": "B",
+    "27": "B",
+    "28": "B",
+    "29": "D",
+    "30": "D",
+    "31": "D",
+    "32": "D",
+    "33": "A",
+    "34": "A",
+    "35": "C",
+    "36": "C",
+    "37": "C",
+    "38": "C",
+    "39": "C",
+    "40": "D",
+    "41": "B",
+    "42": "B",
+    "43": "B",
+    "44": "B",
+    "45": "B",
+    "46": "B",
+    "47": "C",
+    "48": "C",
+    "49": "C",
+    "50": "B",
+    "51": "B",
+    "52": "B",
+    "53": "B",
+    "54": "B",
+    "55": "B",
+    "56": "A",
+    "57": "B",
+    "58": "D",
+    "59": "A",
+    "60": "B",
+    "61": "B",
+    "62": "A",
+    "63": "A",
+    "64": "B",
+    "65": "B",
+    "66": "A",
+    "67": "A",
+    "68": "B",
+    "69": "B",
+    "70": "D",
+    "71": "B",
+    "72": "B",
+    "73": "B",
+    "74": "B",
+    "75": "B",
+    "76": "B",
+    "77": "B",
+    "78": "B",
+    "79": "D",
+    "80": "B",
+    "81": "B",
+    "82": "B",
+    "83": "B",
+    "84": "B"
+  },
+  "trade_groups": {},
+  "state_positions": {
+    "A": 120,
+    "B": 100,
+    "C": 120,
+    "D": 100
+  },
+  "analysis_config": {
+    "danger_mode": "big_loss"
+  },
+  "adjustments": {
+    "1": {
+      "position_pct": 100,
+      "signal_type": "D"
+    },
+    "2": {
+      "position_pct": 100,
+      "signal_type": "D"
+    },
+    "3": {
+      "position_pct": 100,
+      "signal_type": "D"
+    },
+    "4": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "5": {
+      "position_pct": 120,
+      "signal_type": "A"
+    },
+    "6": {
+      "position_pct": 120,
+      "signal_type": "A"
+    },
+    "7": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "8": {
+      "position_pct": 100,
+      "signal_type": "D"
+    },
+    "9": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "10": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "11": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "12": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "13": {
+      "position_pct": 120,
+      "signal_type": "C"
+    },
+    "14": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "15": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "16": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "17": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "18": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "19": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "20": {
+      "position_pct": 100,
+      "signal_type": "D"
+    },
+    "21": {
+      "position_pct": 120,
+      "signal_type": "C"
+    },
+    "22": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "23": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "24": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "25": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "26": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "27": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "28": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "29": {
+      "position_pct": 100,
+      "signal_type": "D"
+    },
+    "30": {
+      "position_pct": 100,
+      "signal_type": "D"
+    },
+    "31": {
+      "position_pct": 100,
+      "signal_type": "D"
+    },
+    "32": {
+      "position_pct": 100,
+      "signal_type": "D"
+    },
+    "33": {
+      "position_pct": 120,
+      "signal_type": "A"
+    },
+    "34": {
+      "position_pct": 120,
+      "signal_type": "A"
+    },
+    "35": {
+      "position_pct": 120,
+      "signal_type": "C"
+    },
+    "36": {
+      "position_pct": 120,
+      "signal_type": "C"
+    },
+    "37": {
+      "position_pct": 120,
+      "signal_type": "C"
+    },
+    "38": {
+      "position_pct": 120,
+      "signal_type": "C"
+    },
+    "39": {
+      "position_pct": 120,
+      "signal_type": "C"
+    },
+    "40": {
+      "position_pct": 100,
+      "signal_type": "D"
+    },
+    "41": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "42": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "43": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "44": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "45": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "46": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "47": {
+      "position_pct": 120,
+      "signal_type": "C"
+    },
+    "48": {
+      "position_pct": 120,
+      "signal_type": "C"
+    },
+    "49": {
+      "position_pct": 120,
+      "signal_type": "C"
+    },
+    "50": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "51": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "52": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "53": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "54": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "55": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "56": {
+      "position_pct": 120,
+      "signal_type": "A"
+    },
+    "57": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "58": {
+      "position_pct": 100,
+      "signal_type": "D"
+    },
+    "59": {
+      "position_pct": 120,
+      "signal_type": "A"
+    },
+    "60": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "61": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "62": {
+      "position_pct": 120,
+      "signal_type": "A"
+    },
+    "63": {
+      "position_pct": 120,
+      "signal_type": "A"
+    },
+    "64": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "65": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "66": {
+      "position_pct": 120,
+      "signal_type": "A"
+    },
+    "67": {
+      "position_pct": 120,
+      "signal_type": "A"
+    },
+    "68": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "69": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "70": {
+      "position_pct": 100,
+      "signal_type": "D"
+    },
+    "71": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "72": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "73": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "74": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "75": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "76": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "77": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "78": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "79": {
+      "position_pct": 100,
+      "signal_type": "D"
+    },
+    "80": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "81": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "82": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "83": {
+      "position_pct": 100,
+      "signal_type": "B"
+    },
+    "84": {
+      "position_pct": 100,
+      "signal_type": "B"
+    }
+  }
+}

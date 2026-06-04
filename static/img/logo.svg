@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 260">
+  <defs>
+    <!-- 银色金属描边渐变 -->
+    <linearGradient id="silver" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c8cdd2"/>
+      <stop offset="30%" stop-color="#e8eaec"/>
+      <stop offset="50%" stop-color="#f4f4f4"/>
+      <stop offset="70%" stop-color="#b0b4b8"/>
+      <stop offset="100%" stop-color="#d0d4d8"/>
+    </linearGradient>
+    <!-- 暗银描边 -->
+    <linearGradient id="silverDark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#909498"/>
+      <stop offset="50%" stop-color="#c0c4c8"/>
+      <stop offset="100%" stop-color="#787c80"/>
+    </linearGradient>
+    <!-- 内部暗色填充 -->
+    <linearGradient id="darkFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2a2830"/>
+      <stop offset="50%" stop-color="#1e1c24"/>
+      <stop offset="100%" stop-color="#28262e"/>
+    </linearGradient>
+    <!-- 触手金属渐变 -->
+    <linearGradient id="tentacle" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a0a4a8"/>
+      <stop offset="40%" stop-color="#d8dce0"/>
+      <stop offset="60%" stop-color="#b8bcc0"/>
+      <stop offset="100%" stop-color="#888c90"/>
+    </linearGradient>
+    <!-- 外发光 -->
+    <filter id="outerGlow">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="blur"/>
+      <feFlood flood-color="#a0a8b8" flood-opacity="0.15"/>
+      <feComposite in2="blur" operator="in" result="glow"/>
+      <feMerge>
+        <feMergeNode in="glow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g transform="translate(120,130)" filter="url(#outerGlow)">
+
+    <!-- ====== 外层：菱形星芒轮廓 ====== -->
+    <!-- 八角星外形：上下左右四大尖 + 四个斜向小尖 -->
+    <path d="
+      M0,-120
+      L18,-68  L52,-88  L38,-48
+      L78,-58  L56,-24
+      L110,-18  L68,0
+      L110,18  L56,24
+      L78,58  L38,48
+      L52,88  L18,68
+      L0,120
+      L-18,68  L-52,88  L-38,48
+      L-78,58  L-56,24
+      L-110,18  L-68,0
+      L-110,-18  L-56,-24
+      L-78,-58  L-38,-48
+      L-52,-88  L-18,-68
+      Z
+    " fill="url(#darkFill)" stroke="url(#silver)" stroke-width="3.5" stroke-linejoin="round"/>
+
+    <!-- ====== 内层菱形边框 ====== -->
+    <path d="
+      M0,-95
+      L14,-55  L42,-70  L30,-38
+      L62,-46  L44,-18
+      L88,-14  L54,0
+      L88,14  L44,18
+      L62,46  L30,38
+      L42,70  L14,55
+      L0,95
+      L-14,55  L-42,70  L-30,38
+      L-62,46  L-44,18
+      L-88,14  L-54,0
+      L-88,-14  L-44,-18
+      L-62,-46  L-30,-38
+      L-42,-70  L-14,-55
+      Z
+    " fill="none" stroke="url(#silverDark)" stroke-width="1.2" stroke-linejoin="round" opacity="0.5"/>
+
+    <!-- ====== 顶部皇冠 ====== -->
+    <g fill="url(#darkFill)" stroke="url(#silver)" stroke-width="2.5" stroke-linejoin="round">
+      <!-- 皇冠底座弧线 -->
+      <path d="M-38,-42 Q-20,-52 0,-56 Q20,-52 38,-42 L32,-34 Q16,-42 0,-46 Q-16,-42 -32,-34 Z"/>
+      <!-- 中央大尖 -->
+      <path d="M-8,-56 L0,-82 L8,-56 Q4,-58 0,-58 Q-4,-58 -8,-56 Z"/>
+      <!-- 左尖 -->
+      <path d="M-24,-48 L-28,-68 L-16,-46"/>
+      <!-- 右尖 -->
+      <path d="M24,-48 L28,-68 L16,-46"/>
+      <!-- 左小尖 -->
+      <path d="M-36,-40 L-42,-54 L-30,-38"/>
+      <!-- 右小尖 -->
+      <path d="M36,-40 L42,-54 L30,-38"/>
+    </g>
+
+    <!-- ====== 中央交缠触手 ====== -->
+    <g fill="none" stroke="url(#tentacle)" stroke-linecap="round" stroke-linejoin="round">
+
+      <!-- 主触手 - 从皇冠向下分裂展开 -->
+      <!-- 左主触手 -->
+      <path d="M-4,-36 C-12,-20 -30,-8 -50,4 C-58,10 -54,22 -42,20 C-30,18 -16,8 -8,0"
+            stroke-width="5"/>
+      <!-- 右主触手 -->
+      <path d="M4,-36 C12,-20 30,-8 50,4 C58,10 54,22 42,20 C30,18 16,8 8,0"
+            stroke-width="5"/>
+
+      <!-- 左中触手（穿过右主触手上方） -->
+      <path d="M-6,-28 C-8,-14 -18,0 -34,14 C-44,24 -36,36 -24,32 C-14,28 -4,16 0,6"
+            stroke-width="4.5"/>
+      <!-- 右中触手（穿过左主触手上方） -->
+      <path d="M6,-28 C8,-14 18,0 34,14 C44,24 36,36 24,32 C14,28 4,16 0,6"
+            stroke-width="4.5"/>
+
+      <!-- 下方交缠 - 两条触手向下收束 -->
+      <path d="M-8,0 C-16,16 -28,30 -22,48 C-16,62 -6,58 0,50"
+            stroke-width="4"/>
+      <path d="M8,0 C16,16 28,30 22,48 C16,62 6,58 0,50"
+            stroke-width="4"/>
+
+      <!-- 更细的缠绕分支 -->
+      <path d="M-40,16 C-30,26 -14,22 -6,12 C2,4 12,10 20,22"
+            stroke-width="3"/>
+      <path d="M40,16 C30,26 14,22 6,12 C-2,4 -12,10 -20,22"
+            stroke-width="3"/>
+
+      <!-- 底部汇聚尖端 -->
+      <path d="M-12,48 C-8,60 -4,72 0,82 C4,72 8,60 12,48"
+            stroke-width="3.5"/>
+      <!-- 底端触须分叉 -->
+      <path d="M0,78 C-6,86 -14,88 -18,84" stroke-width="2"/>
+      <path d="M0,78 C6,86 14,88 18,84" stroke-width="2"/>
+
+      <!-- 中间交叉编织带（增加缠绕感） -->
+      <path d="M-18,6 C-10,14 10,14 18,6" stroke-width="3.5"/>
+      <path d="M-22,24 C-12,32 12,32 22,24" stroke-width="3"/>
+      <path d="M-16,40 C-8,48 8,48 16,40" stroke-width="2.8"/>
+    </g>
+
+    <!-- ====== 触手暗色衬底（增加立体感） ====== -->
+    <g fill="none" stroke="#1a1820" stroke-linecap="round" opacity="0.5">
+      <path d="M-4,-36 C-12,-20 -30,-8 -50,4 C-58,10 -54,22 -42,20" stroke-width="7"/>
+      <path d="M4,-36 C12,-20 30,-8 50,4 C58,10 54,22 42,20" stroke-width="7"/>
+      <path d="M-6,-28 C-8,-14 -18,0 -34,14 C-44,24 -36,36 -24,32" stroke-width="6"/>
+      <path d="M6,-28 C8,-14 18,0 34,14 C44,24 36,36 24,32" stroke-width="6"/>
+      <path d="M-8,0 C-16,16 -28,30 -22,48 C-16,62 -6,58 0,50" stroke-width="6"/>
+      <path d="M8,0 C16,16 28,30 22,48 C16,62 6,58 0,50" stroke-width="6"/>
+    </g>
+
+    <!-- ====== 触手金属高光（上层重绘） ====== -->
+    <g fill="none" stroke="url(#tentacle)" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-4,-36 C-12,-20 -30,-8 -50,4 C-58,10 -54,22 -42,20 C-30,18 -16,8 -8,0"
+            stroke-width="4"/>
+      <path d="M4,-36 C12,-20 30,-8 50,4 C58,10 54,22 42,20 C30,18 16,8 8,0"
+            stroke-width="4"/>
+      <path d="M-6,-28 C-8,-14 -18,0 -34,14 C-44,24 -36,36 -24,32 C-14,28 -4,16 0,6"
+            stroke-width="3.5"/>
+      <path d="M6,-28 C8,-14 18,0 34,14 C44,24 36,36 24,32 C14,28 4,16 0,6"
+            stroke-width="3.5"/>
+      <path d="M-8,0 C-16,16 -28,30 -22,48 C-16,62 -6,58 0,50"
+            stroke-width="3.2"/>
+      <path d="M8,0 C16,16 28,30 22,48 C16,62 6,58 0,50"
+            stroke-width="3.2"/>
+      <path d="M-40,16 C-30,26 -14,22 -6,12 C2,4 12,10 20,22" stroke-width="2.2"/>
+      <path d="M40,16 C30,26 14,22 6,12 C-2,4 -12,10 -20,22" stroke-width="2.2"/>
+      <path d="M-12,48 C-8,60 -4,72 0,82 C4,72 8,60 12,48" stroke-width="2.8"/>
+      <path d="M0,78 C-6,86 -14,88 -18,84" stroke-width="1.5"/>
+      <path d="M0,78 C6,86 14,88 18,84" stroke-width="1.5"/>
+      <path d="M-18,6 C-10,14 10,14 18,6" stroke-width="2.8"/>
+      <path d="M-22,24 C-12,32 12,32 22,24" stroke-width="2.4"/>
+      <path d="M-16,40 C-8,48 8,48 16,40" stroke-width="2.2"/>
+    </g>
+
+  </g>
+</svg>

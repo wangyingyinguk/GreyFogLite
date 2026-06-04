@@ -1,0 +1,446 @@
+{% extends "base.html" %}
+{% block title %}设置{% endblock %}
+
+{% block head %}
+<style>
+.settings-wrap { max-width: 720px; margin: 0 auto; padding: 24px 0; }
+.settings-title { font-size: 1.3rem; font-weight: 700; color: var(--text-heading); margin-bottom: 24px; }
+.settings-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 24px; margin-bottom: 20px;
+}
+.settings-card-title {
+    font-size: 1rem; font-weight: 700; color: var(--text-heading); margin-bottom: 6px;
+    display: flex; align-items: center; gap: 8px;
+}
+.settings-card-desc { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 20px; line-height: 1.6; }
+.threshold-row {
+    display: flex; align-items: flex-start; gap: 20px; padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+}
+.threshold-row:last-child { border-bottom: none; }
+.threshold-info { flex: 1; }
+.threshold-name { font-size: 0.88rem; font-weight: 600; color: var(--text-heading); margin-bottom: 4px; }
+.threshold-explain { font-size: 0.78rem; color: var(--text-muted); line-height: 1.55; }
+.threshold-input-area { flex-shrink: 0; width: 200px; text-align: right; }
+.threshold-input-group {
+    display: flex; align-items: center; gap: 6px; margin-bottom: 6px;
+}
+.threshold-input-group input {
+    width: 90px; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--bg-input); color: var(--text-heading); font-size: 0.88rem;
+    font-weight: 600; text-align: center; transition: border-color 0.15s;
+}
+.threshold-input-group input:focus { outline: none; border-color: var(--accent); }
+.threshold-input-group .unit { font-size: 0.78rem; color: var(--text-muted); min-width: 20px; }
+.threshold-range {
+    font-size: 0.72rem; color: var(--text-muted); text-align: right;
+}
+.threshold-range span { color: var(--accent); font-weight: 600; }
+/* 象限可视化 */
+.quadrant-box {
+    margin: 20px 0 12px; padding: 0;
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto;
+    gap: 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+    font-size: 0.78rem; text-align: center;
+}
+.quadrant-cell {
+    padding: 14px 10px; border: 1px solid var(--border); display: flex;
+    flex-direction: column; align-items: center; gap: 4px;
+}
+.quadrant-cell .q-label { font-weight: 700; font-size: 0.82rem; }
+.quadrant-cell .q-cond { font-size: 0.72rem; color: var(--text-muted); }
+.quadrant-axis-labels {
+    display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-muted);
+    margin-top: 6px; padding: 0 4px;
+}
+.settings-actions { display: flex; gap: 10px; margin-top: 20px; }
+.settings-actions .btn-save {
+    padding: 8px 28px; border-radius: 8px; font-size: 0.85rem; font-weight: 600;
+    background: var(--accent); color: #fff; border: none; cursor: pointer; transition: filter 0.15s;
+}
+.settings-actions .btn-save:hover { filter: brightness(1.15); }
+.settings-actions .btn-reset {
+    padding: 8px 20px; border-radius: 8px; font-size: 0.85rem; font-weight: 500;
+    background: var(--bg-surface); color: var(--text-secondary); border: 1px solid var(--border);
+    cursor: pointer; transition: all 0.15s;
+}
+.settings-actions .btn-reset:hover { background: var(--bg-input); color: var(--text-heading); }
+/* 说明卡 */
+.advice-box {
+    margin-top: 16px; padding: 14px 16px; border-radius: 8px;
+    background: rgba(79,140,229,0.06); border: 1px solid rgba(79,140,229,0.15);
+    font-size: 0.78rem; color: var(--text-secondary); line-height: 1.65;
+}
+.advice-box strong { color: var(--accent); }
+.advice-box ul { margin: 6px 0 0 16px; padding: 0; }
+.advice-box li { margin-bottom: 3px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="settings-wrap">
+    <div class="settings-title">⚙ 全局设置</div>
+
+    <form method="post" id="settingsForm">
+    <div class="settings-card">
+        <div class="settings-card-title">📊 策略画像 · 参考象限阈值</div>
+        <div class="settings-card-desc">
+            策略类型（均值回归 / 趋势捕捉 / 混合策略）已在各策略中独立设置。下方两个阈值定义了<strong>自动象限参考线</strong>，用于：
+        </div>
+
+        <!-- 用途说明 -->
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px;">
+            <div style="flex:1; min-width:180px; padding:10px 14px; border-radius:8px; background:rgba(167,139,250,0.06); border:1px solid rgba(167,139,250,0.15); font-size:0.78rem;">
+                <div style="font-weight:600; color:#a78bfa; margin-bottom:3px;">🏷 匹配度评估</div>
+                <div style="color:var(--text-muted); line-height:1.5;">评估策略实际表现与其声明类型的匹配程度，生成<strong style="color:var(--text-heading);">极端典型 / 典型 / 均衡 / 无效</strong>标签</div>
+            </div>
+            <div style="flex:1; min-width:180px; padding:10px 14px; border-radius:8px; background:rgba(52,211,153,0.06); border:1px solid rgba(52,211,153,0.15); font-size:0.78rem;">
+                <div style="font-weight:600; color:#34d399; margin-bottom:3px;">🌍 市场适应性</div>
+                <div style="color:var(--text-muted); line-height:1.5;">市场适应性分析根据自动象限选择对应的好/坏交易判定逻辑</div>
+            </div>
+        </div>
+
+        <!-- 匹配度标签说明 -->
+        <div style="display:flex; gap:0; margin-bottom:18px; border:1px solid var(--border); border-radius:10px; overflow:hidden; font-size:0.78rem; text-align:center;">
+            <div style="flex:1; padding:12px 8px; background:rgba(248,113,113,0.05); border-right:1px solid var(--border);">
+                <div style="font-weight:700; color:#f87171; margin-bottom:2px;">极端典型</div>
+                <div style="color:var(--text-muted);">表现极端偏向声明类型</div>
+            </div>
+            <div style="flex:1; padding:12px 8px; background:rgba(167,139,250,0.05); border-right:1px solid var(--border);">
+                <div style="font-weight:700; color:#a78bfa; margin-bottom:2px;">典型</div>
+                <div style="color:var(--text-muted);">符合声明类型的典型特征</div>
+            </div>
+            <div style="flex:1; padding:12px 8px; background:rgba(52,211,153,0.05); border-right:1px solid var(--border);">
+                <div style="font-weight:700; color:#34d399; margin-bottom:2px;">均衡</div>
+                <div style="color:var(--text-muted);">属于该类型但趋于均衡</div>
+            </div>
+            <div style="flex:1; padding:12px 8px; background:rgba(156,163,175,0.05);">
+                <div style="font-weight:700; color:#9ca3af; margin-bottom:2px;">无效</div>
+                <div style="color:var(--text-muted);">核心优势未体现</div>
+            </div>
+        </div>
+
+        <!-- 自动象限参考 -->
+        <div style="font-size:0.75rem; font-weight:500; color:var(--text-muted); margin-bottom:6px;">自动象限参考线（未手动设置类型时的 fallback）</div>
+        <div class="quadrant-box" id="quadrantBox" style="margin-top:0; opacity:0.7;">
+            <div class="quadrant-cell" style="background:rgba(251,191,36,0.04);">
+                <span class="q-label" style="color:#fbbf24; font-size:0.76rem;">精准狙击</span>
+                <span class="q-cond">胜率 ≥ <span id="qWr1">{{ settings.profile_thresholds.win_rate }}</span>% · 盈亏比 ≥ <span id="qPlr1">{{ settings.profile_thresholds.profit_loss_ratio }}</span></span>
+            </div>
+            <div class="quadrant-cell" style="background:rgba(167,139,250,0.04);">
+                <span class="q-label" style="color:#a78bfa; font-size:0.76rem;">均值回归</span>
+                <span class="q-cond">胜率 ≥ <span id="qWr2">{{ settings.profile_thresholds.win_rate }}</span>% · 盈亏比 < <span id="qPlr2">{{ settings.profile_thresholds.profit_loss_ratio }}</span></span>
+            </div>
+            <div class="quadrant-cell" style="background:rgba(52,211,153,0.04);">
+                <span class="q-label" style="color:#34d399; font-size:0.76rem;">趋势捕捉</span>
+                <span class="q-cond">胜率 < <span id="qWr3">{{ settings.profile_thresholds.win_rate }}</span>% · 盈亏比 ≥ <span id="qPlr3">{{ settings.profile_thresholds.profit_loss_ratio }}</span></span>
+            </div>
+            <div class="quadrant-cell" style="background:rgba(248,113,113,0.04);">
+                <span class="q-label" style="color:#f87171; font-size:0.76rem;">低效</span>
+                <span class="q-cond">胜率 < <span id="qWr4">{{ settings.profile_thresholds.win_rate }}</span>% · 盈亏比 < <span id="qPlr4">{{ settings.profile_thresholds.profit_loss_ratio }}</span></span>
+            </div>
+        </div>
+        <div class="quadrant-axis-labels">
+            <span>← 盈亏比高</span><span>盈亏比低 →</span>
+        </div>
+
+        <!-- 胜率阈值 -->
+        <div class="threshold-row">
+            <div class="threshold-info">
+                <div class="threshold-name">胜率分界线</div>
+                <div class="threshold-explain">
+                    区分"胜率优势"与"胜率不足"的分界点，影响自动象限判定和市场适应性分析的基准选择。
+                </div>
+            </div>
+            <div class="threshold-input-area">
+                <div class="threshold-input-group">
+                    <input type="number" name="wr_threshold" id="wrInput" step="0.1" min="10" max="90"
+                           value="{{ settings.profile_thresholds.win_rate }}" oninput="updateQuadrant()">
+                    <span class="unit">%</span>
+                </div>
+                <div class="threshold-range">建议区间：<span>40% ~ 60%</span></div>
+            </div>
+        </div>
+
+        <!-- 盈亏比阈值 -->
+        <div class="threshold-row">
+            <div class="threshold-info">
+                <div class="threshold-name">盈亏比分界线</div>
+                <div class="threshold-explain">
+                    区分"盈亏比优势"与"盈亏比不足"的分界点，高于此值的策略被视为单笔盈利显著大于亏损。
+                </div>
+            </div>
+            <div class="threshold-input-area">
+                <div class="threshold-input-group">
+                    <input type="number" name="plr_threshold" id="plrInput" step="0.1" min="0.3" max="10"
+                           value="{{ settings.profile_thresholds.profit_loss_ratio }}" oninput="updateQuadrant()">
+                    <span class="unit"></span>
+                </div>
+                <div class="threshold-range">建议区间：<span>1.0 ~ 2.5</span></div>
+            </div>
+        </div>
+
+        <div class="settings-actions">
+            <button type="submit" class="btn-save">保存设置</button>
+            <button type="button" class="btn-reset" onclick="resetDefaults()">恢复默认</button>
+        </div>
+    </div>
+
+    <!-- 市场适应性阈值 -->
+    <div class="settings-card">
+        <div class="settings-card-title">🌍 市场适应性 · 好/坏交易判定阈值</div>
+        <div class="settings-card-desc">
+            市场适应性分析根据策略类型使用不同的好/坏交易判定逻辑。<br>
+            <strong>均值回归</strong>：以单笔最大回撤是否超过阈值（均值 + N×标准差）来判定坏交易。<br>
+            <strong>趋势捕捉 / 精准狙击</strong>：以连续亏损序列长度来判定坏事件。
+        </div>
+
+        <!-- 均值回归阈值 -->
+        <div style="font-size:0.82rem; font-weight:600; color:var(--text-heading); margin-bottom:6px; margin-top:10px; padding-left:2px;">
+            <span style="color:#a78bfa;">⚖️</span> 均值回归
+        </div>
+        <div class="threshold-row">
+            <div class="threshold-info">
+                <div class="threshold-name">坏交易回撤阈值 (σ 倍数)</div>
+                <div class="threshold-explain">
+                    单笔最大回撤超过 <strong>均值 + N × 标准差</strong> 时判定为坏交易。N 越小，判定越严格（更多交易被标记为"坏"）。
+                </div>
+            </div>
+            <div class="threshold-input-area">
+                <div class="threshold-input-group">
+                    <input type="number" name="bad_drawdown_sigma" id="bdSigmaInput" step="0.1" min="0.5" max="4.0"
+                           value="{{ settings.market_adapt_thresholds.bad_trade_drawdown_sigma }}">
+                    <span class="unit">σ</span>
+                </div>
+                <div class="threshold-range">建议区间：<span>1.0 ~ 2.5</span>，默认 1.5</div>
+            </div>
+        </div>
+        <div class="threshold-row">
+            <div class="threshold-info">
+                <div class="threshold-name">极端风险回撤阈值 (σ 倍数)</div>
+                <div class="threshold-explain">
+                    单笔最大回撤超过 <strong>均值 + N × 标准差</strong> 时判定为极端风险事件。会关联对应时段的历史事件标签进行溯源。
+                </div>
+            </div>
+            <div class="threshold-input-area">
+                <div class="threshold-input-group">
+                    <input type="number" name="extreme_drawdown_sigma" id="exSigmaInput" step="0.1" min="1.0" max="5.0"
+                           value="{{ settings.market_adapt_thresholds.extreme_drawdown_sigma }}">
+                    <span class="unit">σ</span>
+                </div>
+                <div class="threshold-range">建议区间：<span>2.0 ~ 3.5</span>，默认 2.5</div>
+            </div>
+        </div>
+
+        <!-- 趋势策略阈值 -->
+        <div style="font-size:0.82rem; font-weight:600; color:var(--text-heading); margin-bottom:6px; margin-top:16px; padding-left:2px;">
+            <span style="color:#34d399;">🌊</span> 趋势捕捉 / 🎯 精准狙击
+        </div>
+        <div class="threshold-row">
+            <div class="threshold-info">
+                <div class="threshold-name">坏事件最小连亏笔数</div>
+                <div class="threshold-explain">
+                    连续亏损达到 N 笔及以上时，视为一组"坏事件"。数值越小，判定越严格。
+                </div>
+            </div>
+            <div class="threshold-input-area">
+                <div class="threshold-input-group">
+                    <input type="number" name="bad_streak_min" id="badStreakInput" step="1" min="2" max="10"
+                           value="{{ settings.market_adapt_thresholds.bad_streak_min }}">
+                    <span class="unit">笔</span>
+                </div>
+                <div class="threshold-range">建议区间：<span>2 ~ 5</span>，默认 3</div>
+            </div>
+        </div>
+        <div class="threshold-row">
+            <div class="threshold-info">
+                <div class="threshold-name">极端风险最小连亏笔数</div>
+                <div class="threshold-explain">
+                    连续亏损达到 N 笔及以上时，视为极端风险事件，会关联历史事件标签进行溯源。
+                </div>
+            </div>
+            <div class="threshold-input-area">
+                <div class="threshold-input-group">
+                    <input type="number" name="extreme_streak_min" id="exStreakInput" step="1" min="3" max="15"
+                           value="{{ settings.market_adapt_thresholds.extreme_streak_min }}">
+                    <span class="unit">笔</span>
+                </div>
+                <div class="threshold-range">建议区间：<span>4 ~ 8</span>，默认 5</div>
+            </div>
+        </div>
+    </div>
+
+    </form>
+
+    <!-- Telegram 每日推送设置 -->
+    <div class="settings-card" id="tgSettingsCard">
+        <div class="settings-card-title">🤖 Telegram 每日推送</div>
+        <div class="settings-card-desc">
+            配置 Telegram Bot，每天定时推送市场行情和市场状态分类到你的 Telegram 群组。
+            <details style="margin-top:8px; cursor:pointer;">
+                <summary style="font-weight:600; color:var(--accent);">如何创建 Telegram Bot？</summary>
+                <div style="margin-top:8px; padding:12px; background:var(--bg-input); border-radius:8px; line-height:1.8; font-size:0.8rem;">
+                    <strong>步骤 1：</strong>在 Telegram 搜索 <code>@BotFather</code>，发送 <code>/newbot</code>，按提示创建 Bot<br>
+                    <strong>步骤 2：</strong>复制 BotFather 返回的 <strong>Bot Token</strong>（格式如 <code>123456:ABC-DEF...</code>）<br>
+                    <strong>步骤 3：</strong>创建一个群组，把你的 Bot 邀请进去<br>
+                    <strong>步骤 4：</strong>在群组里发一条消息，然后访问 <code>https://api.telegram.org/bot你的Token/getUpdates</code><br>
+                    <strong>步骤 5：</strong>在返回的 JSON 中找到 <code>"chat":{"id":-100xxxx}</code>，这个负数就是群组的 <strong>Chat ID</strong><br>
+                    <em style="color:var(--text-muted);">如果是个人推送，搜索 <code>@userinfobot</code> 发送任意消息即可获取你的 Chat ID</em>
+                </div>
+            </details>
+        </div>
+
+        <div class="threshold-row">
+            <div class="threshold-info">
+                <div class="threshold-name">启用每日推送</div>
+                <div class="threshold-explain">开启后将在设定时间自动推送市场简报到 Telegram</div>
+            </div>
+            <div class="threshold-input-area" style="display:flex; align-items:center; justify-content:flex-end;">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input type="checkbox" id="tgEnabled"
+                           {% if settings.telegram.enabled %}checked{% endif %}
+                           style="width:18px; height:18px; accent-color:var(--accent);">
+                    <span style="font-size:0.82rem; color:var(--text-secondary);">启用</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="threshold-row">
+            <div class="threshold-info">
+                <div class="threshold-name">Bot Token</div>
+                <div class="threshold-explain">从 @BotFather 获取的 API Token</div>
+            </div>
+            <div class="threshold-input-area">
+                <input type="password" id="tgBotToken"
+                       value="{{ settings.telegram.bot_token }}"
+                       placeholder="123456:ABC-DEF..."
+                       style="width:100%; padding:7px 10px; border-radius:6px; border:1px solid var(--border);
+                              background:var(--bg-input); color:var(--text-heading); font-size:0.82rem;">
+            </div>
+        </div>
+
+        <div class="threshold-row">
+            <div class="threshold-info">
+                <div class="threshold-name">Chat ID</div>
+                <div class="threshold-explain">Telegram 群组 ID（负数）或个人 ID（正数）</div>
+            </div>
+            <div class="threshold-input-area">
+                <input type="text" id="tgChatId"
+                       value="{{ settings.telegram.chat_id }}"
+                       placeholder="-100123456789"
+                       style="width:100%; padding:7px 10px; border-radius:6px; border:1px solid var(--border);
+                              background:var(--bg-input); color:var(--text-heading); font-size:0.82rem;">
+            </div>
+        </div>
+
+        <div class="threshold-row">
+            <div class="threshold-info">
+                <div class="threshold-name">推送时间</div>
+                <div class="threshold-explain">每天在此时间自动推送市场简报（本地时间）</div>
+            </div>
+            <div class="threshold-input-area">
+                <input type="time" id="tgPushTime"
+                       value="{{ settings.telegram.push_time }}"
+                       style="width:100%; padding:7px 10px; border-radius:6px; border:1px solid var(--border);
+                              background:var(--bg-input); color:var(--text-heading); font-size:0.85rem; font-weight:600;">
+            </div>
+        </div>
+
+        <div class="settings-actions" style="gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn-save" onclick="saveTgSettings()">保存设置</button>
+            <button type="button" class="btn-reset" onclick="testTgBot()" id="tgTestBtn">🔗 测试连接</button>
+            <button type="button" class="btn-reset" onclick="manualPush()" id="tgPushBtn">📤 立即推送</button>
+        </div>
+        <div id="tgFeedback" style="margin-top:12px; font-size:0.82rem; display:none; padding:10px 14px; border-radius:8px;"></div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function updateQuadrant() {
+    var wr = document.getElementById('wrInput').value;
+    var plr = document.getElementById('plrInput').value;
+    ['qWr1','qWr2','qWr3','qWr4'].forEach(function(id){ document.getElementById(id).textContent = wr; });
+    ['qPlr1','qPlr2','qPlr3','qPlr4'].forEach(function(id){ document.getElementById(id).textContent = plr; });
+}
+function resetDefaults() {
+    document.getElementById('wrInput').value = 50;
+    document.getElementById('plrInput').value = 1.5;
+    document.getElementById('bdSigmaInput').value = 1.5;
+    document.getElementById('exSigmaInput').value = 2.5;
+    document.getElementById('badStreakInput').value = 3;
+    document.getElementById('exStreakInput').value = 5;
+    updateQuadrant();
+}
+
+// ---- Telegram 设置 ----
+function showTgFeedback(msg, isError) {
+    var el = document.getElementById('tgFeedback');
+    el.textContent = msg;
+    el.style.display = 'block';
+    el.style.background = isError ? 'rgba(248,113,113,0.1)' : 'rgba(52,211,153,0.1)';
+    el.style.color = isError ? 'var(--loss)' : 'var(--profit)';
+    el.style.border = '1px solid ' + (isError ? 'rgba(248,113,113,0.3)' : 'rgba(52,211,153,0.3)');
+    clearTimeout(showTgFeedback._timer);
+    showTgFeedback._timer = setTimeout(function(){ el.style.display = 'none'; }, 6000);
+}
+
+function saveTgSettings() {
+    fetch('/api/telegram/settings', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            enabled: document.getElementById('tgEnabled').checked,
+            bot_token: document.getElementById('tgBotToken').value,
+            chat_id: document.getElementById('tgChatId').value,
+            push_time: document.getElementById('tgPushTime').value,
+        })
+    })
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+        showTgFeedback(data.success ? '✅ 设置已保存' : '❌ ' + (data.error||''), !data.success);
+    })
+    .catch(function(){ showTgFeedback('❌ 网络错误', true); });
+}
+
+function testTgBot() {
+    var btn = document.getElementById('tgTestBtn');
+    btn.disabled = true; btn.textContent = '测试中...';
+    fetch('/api/telegram/test', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            bot_token: document.getElementById('tgBotToken').value,
+            chat_id: document.getElementById('tgChatId').value,
+        })
+    })
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+        showTgFeedback(data.success ? '✅ 测试消息发送成功！请检查 Telegram' : '❌ ' + (data.error||''), !data.success);
+        btn.disabled = false; btn.textContent = '🔗 测试连接';
+    })
+    .catch(function(){
+        showTgFeedback('❌ 网络错误', true);
+        btn.disabled = false; btn.textContent = '🔗 测试连接';
+    });
+}
+
+function manualPush() {
+    var btn = document.getElementById('tgPushBtn');
+    btn.disabled = true; btn.textContent = '推送中...';
+    fetch('/api/telegram/push', { method: 'POST' })
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+        showTgFeedback(data.success ? '✅ 市场简报已推送！' : '❌ ' + (data.error||''), !data.success);
+        btn.disabled = false; btn.textContent = '📤 立即推送';
+    })
+    .catch(function(){
+        showTgFeedback('❌ 网络错误', true);
+        btn.disabled = false; btn.textContent = '📤 立即推送';
+    });
+}
+</script>
+{% endblock %}

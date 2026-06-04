@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% block title %}{{ '编辑策略' if is_edit else '新建策略' }}{% endblock %}
+
+{% block content %}
+<div class="main-container">
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ '编辑策略' if is_edit else '新建策略' }}</h1>
+        <p class="page-subtitle">{{ '修改策略参数，可选重新上传交易清单' if is_edit else '上传交易清单，创建策略评估' }}</p>
+    </div>
+    {% if is_edit %}
+    <a href="{{ url_for('strategy.strategy_detail', strategy_id=strategy.id) }}" class="btn btn-ghost btn-sm">← 返回详情</a>
+    {% else %}
+    <a href="{{ url_for('index') }}" class="btn btn-ghost btn-sm">← 返回列表</a>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="POST" enctype="multipart/form-data" style="max-width: 640px;"
+              {% if is_edit %}action="{{ url_for('strategy.strategy_edit', strategy_id=strategy.id) }}"{% endif %}>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">策略名称 <span class="required">*</span></label>
+                    <input type="text" name="name" class="form-control" placeholder="如：值夜者"
+                           value="{{ strategy.name if is_edit else '' }}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">策略版本 <span class="required">*</span></label>
+                    <input type="text" name="version" class="form-control" placeholder="如：V3.0.2"
+                           value="{{ strategy.version if is_edit else '' }}" required>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">初始本金 (USDT) <span class="required">*</span></label>
+                    <input type="number" name="initial_capital" class="form-control"
+                           placeholder="如：1000" step="0.01" min="0"
+                           value="{{ strategy.initial_capital if is_edit else '' }}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">杠杆倍数 <span class="required">*</span></label>
+                    <input type="number" name="leverage" class="form-control"
+                           placeholder="现货填1，合约填实际倍数" step="0.1" min="1"
+                           value="{{ strategy.leverage if is_edit else '1' }}" required>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">交易对</label>
+                    <select name="pair" class="form-control">
+                        {% set current_pair = strategy.pair if is_edit else '' %}
+                        <option value="">请选择</option>
+                        <option value="BTC-USDT" {{ 'selected' if current_pair == 'BTC-USDT' }}>BTC-USDT</option>
+                        <option value="ETH-USDT" {{ 'selected' if current_pair == 'ETH-USDT' }}>ETH-USDT</option>
+                        <option value="XRP-USDT" {{ 'selected' if current_pair == 'XRP-USDT' }}>XRP-USDT</option>
+                        <option value="DOGE-USDT" {{ 'selected' if current_pair == 'DOGE-USDT' }}>DOGE-USDT</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">市场类型</label>
+                    <select name="market_type" class="form-control">
+                        {% set current_mt = strategy.market_type if is_edit else 'swap' %}
+                        <option value="swap" {{ 'selected' if current_mt == 'swap' }}>合约 (Swap)</option>
+                        <option value="spot" {{ 'selected' if current_mt == 'spot' }}>现货 (Spot)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">时间级别</label>
+                    <select name="timeframe" class="form-control">
+                        {% set tf_options = ['5m','15m','1H','4H','1D','1W','1M'] %}
+                        {% set current_tf = strategy.timeframe if is_edit and strategy.timeframe else '1H' %}
+                        {% for tf in tf_options %}
+                        <option value="{{ tf }}" {% if tf == current_tf %}selected{% endif %}>{{ tf }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">数据时区</label>
+                    <select name="data_timezone" class="form-control">
+                        {% set current_dtz = strategy.data_timezone if is_edit and strategy.data_timezone else 'UTC+8' %}
+                        <option value="UTC+8" {{ 'selected' if current_dtz == 'UTC+8' }}>UTC+8 (北京)</option>
+                        <option value="UTC" {{ 'selected' if current_dtz == 'UTC' }}>UTC</option>
+                        <option value="UTC+9" {{ 'selected' if current_dtz == 'UTC+9' }}>UTC+9 (东京)</option>
+                        <option value="UTC-5" {{ 'selected' if current_dtz == 'UTC-5' }}>UTC-5 (纽约)</option>
+                    </select>
+                    <div style="font-size:0.72rem; color:var(--text-muted); margin-top:4px;">
+                        TradingView 图表的时区设置
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">策略类型 <span class="required">*</span></label>
+                    <select name="strategy_type" class="form-control">
+                        {% set st_options = [('mean_reversion', '均值回归'), ('trend_following', '趋势捕捉'), ('hybrid', '混合策略')] %}
+                        {% set current_st = strategy.strategy_type if is_edit and strategy.strategy_type else 'mean_reversion' %}
+                        {% for val, label in st_options %}
+                        <option value="{{ val }}" {% if val == current_st %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <div style="font-size:0.72rem; color:var(--text-muted); margin-top:4px;">
+                        策略的本质类型，影响画像评价标签
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">致命亏损模式</label>
+                    <select name="loss_mode" class="form-control">
+                        {% set lm_options = [('streak', '连续亏损模式'), ('big_loss', '单笔巨亏模式')] %}
+                        {% set current_lm = strategy.loss_mode if is_edit and strategy.loss_mode else 'streak' %}
+                        {% for val, label in lm_options %}
+                        <option value="{{ val }}" {% if val == current_lm %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <div style="font-size:0.72rem; color:var(--text-muted); margin-top:4px;">
+                        连续亏损模式：适合严格止损策略，识别连续亏损的市场环境<br>
+                        单笔巨亏模式：适合宽止损策略，识别单笔大亏/高浮亏的市场环境
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">策略目标</label>
+                <input type="text" name="design_goal" class="form-control"
+                       placeholder="如：捕捉 2-5 天的 ETH 小级别趋势"
+                       value="{{ strategy.design_goal if is_edit and strategy.design_goal else '' }}">
+                <div style="font-size:0.72rem; color:var(--text-muted); margin-top:4px;">
+                    策略设计者的意图，后续分析结果与此冲突时会标识
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">备注</label>
+                <textarea name="description" class="form-control" rows="3"
+                          placeholder="可选，记录策略的调整说明、参数变化等">{{ strategy.description if is_edit else '' }}</textarea>
+            </div>
+
+            {% if is_edit and sub_names is defined and sub_names | length > 1 %}
+            <div class="form-group">
+                <label class="form-label">子策略配置</label>
+                <div style="font-size:0.72rem; color:var(--text-muted); margin-bottom:8px;">
+                    系统从交易清单中识别出以下子策略，可为每个子策略指定类型和目标
+                </div>
+                {% set sub_config = strategy.sub_strategy_config if is_edit and strategy.sub_strategy_config else {} %}
+                {% for sub in sub_names %}
+                <div style="display:grid; grid-template-columns: 80px 1fr 1fr 1fr; gap:8px; margin-bottom:6px; align-items:center;">
+                    <span style="font-size:0.82rem; font-weight:600;">{{ sub }}</span>
+                    <select name="sub_{{ sub }}_type" class="form-control" style="font-size:0.82rem; padding:4px 8px;">
+                        <option value="">自动推断</option>
+                        {% set cur_type = sub_config.get(sub, {}).get('type', '') if sub_config else '' %}
+                        <option value="均值回归" {% if cur_type == '均值回归' %}selected{% endif %}>均值回归</option>
+                        <option value="趋势捕捉" {% if cur_type == '趋势捕捉' %}selected{% endif %}>趋势捕捉</option>
+                    </select>
+                    <input type="text" name="sub_{{ sub }}_goal" class="form-control"
+                           style="font-size:0.82rem; padding:4px 8px;"
+                           placeholder="子策略目标（可选）"
+                           value="{{ sub_config.get(sub, {}).get('goal', '') if sub_config else '' }}">
+                    <input type="text" name="sub_{{ sub }}_analysis_group" class="form-control"
+                           style="font-size:0.82rem; padding:4px 8px;"
+                           placeholder="分析组（可选）"
+                           title="相同分析组的子策略共享决策树，逻辑相反的子策略应设不同分析组"
+                           value="{{ sub_config.get(sub, {}).get('analysis_group', '') if sub_config else '' }}">
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label class="form-label">交易清单 {% if not is_edit %}<span class="required">*</span>{% endif %}</label>
+                <div class="file-upload" id="fileUploadArea">
+                    <input type="file" name="trade_list" accept=".xlsx" {{ 'required' if not is_edit }} id="fileInput">
+                    <div class="file-upload-icon">⬆</div>
+                    <div class="file-upload-text" id="fileUploadText">
+                        {% if is_edit %}
+                        当前文件：{{ strategy.trade_list_file }}（重新上传将替换）
+                        {% else %}
+                        点击或拖拽上传交易清单
+                        {% endif %}
+                    </div>
+                    <div class="file-upload-hint">支持 .xlsx 格式（TradingView 导出）{% if is_edit %} · 不选择文件则保留原文件{% endif %}</div>
+                </div>
+            </div>
+
+            <div style="padding-top: 8px;">
+                <button type="submit" class="btn btn-primary">{{ '保存修改' if is_edit else '创建策略' }}</button>
+                {% if is_edit %}
+                <a href="{{ url_for('strategy.strategy_detail', strategy_id=strategy.id) }}" class="btn btn-ghost" style="margin-left: 8px;">取消</a>
+                {% else %}
+                <a href="{{ url_for('index') }}" class="btn btn-ghost" style="margin-left: 8px;">取消</a>
+                {% endif %}
+            </div>
+
+        </form>
+    </div>
+</div>
+</div><!-- main-container -->
+{% endblock %}
+
+{% block scripts %}
+<script>
+// 文件选择后显示文件名
+document.getElementById('fileInput').addEventListener('change', function() {
+    var text = document.getElementById('fileUploadText');
+    if (this.files.length > 0) {
+        text.textContent = this.files[0].name;
+        text.style.color = '#6d9eff';
+    } else {
+        {% if is_edit %}
+        text.textContent = '当前文件：{{ strategy.trade_list_file if is_edit else "" }}（重新上传将替换）';
+        {% else %}
+        text.textContent = '点击或拖拽上传交易清单';
+        {% endif %}
+        text.style.color = '';
+    }
+});
+</script>
+{% endblock %}

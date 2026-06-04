@@ -1,0 +1,1668 @@
+{% extends "base.html" %}
+{% block title %}{{ group.name }}{% endblock %}
+
+{% block head %}
+<style>
+/* ========== 组合调仓表格 ========== */
+.table-minimal {
+    width: 100%; border-collapse: collapse; font-size: 0.82rem;
+}
+.table-minimal th {
+    text-align: right; padding: 6px 10px; font-weight: 600; font-size: 0.72rem;
+    color: var(--text-muted); border-bottom: 1px solid var(--border);
+    text-transform: uppercase; letter-spacing: 0.03em;
+}
+.table-minimal td {
+    text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--border-light);
+    color: var(--text-primary);
+}
+.table-minimal tbody tr:hover { background: var(--bg-input); }
+
+/* ========== 固定顶部 ========== */
+.group-sticky-header {
+    position: sticky; top: 56px; z-index: 90;
+    background: var(--bg-body); border-bottom: 1px solid var(--border);
+}
+.group-header-inner {
+    max-width: 1400px; margin: 0 auto; padding: 10px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.group-switcher {
+    background: var(--bg-input); border: 1px solid var(--border); color: var(--text-heading);
+    font-size: 1rem; font-weight: 600; padding: 4px 10px; border-radius: var(--radius);
+    outline: none; font-family: inherit; cursor: pointer; max-width: 320px;
+}
+.group-switcher:focus { border-color: var(--accent); }
+.group-switcher option { background: var(--bg-card); color: var(--text-primary); font-weight: 400; }
+
+/* ========== 双栏布局 ========== */
+.group-layout {
+    max-width: 1400px; margin: 0 auto; padding: 16px 24px;
+    display: grid; grid-template-columns: 300px 1fr; gap: 16px;
+    align-items: start;
+}
+@media (max-width: 1000px) {
+    .group-layout { grid-template-columns: 1fr; }
+    .left-panel { position: static !important; }
+}
+
+/* ========== 左侧面板 ========== */
+.left-panel { position: sticky; top: 120px; z-index: 2; }
+.alloc-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 0; border-bottom: 1px solid var(--border-light);
+}
+.alloc-item:last-child { border-bottom: none; }
+.alloc-item-name {
+    font-size: 0.82rem; color: var(--text-heading); font-weight: 500;
+    display: flex; align-items: center; gap: 5px;
+    flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.alloc-item-meta {
+    font-size: 0.72rem; color: var(--text-muted); margin-left: 4px;
+}
+.alloc-pct {
+    font-size: 0.72rem; color: var(--text-muted); min-width: 32px; text-align: right;
+    flex-shrink: 0; margin-right: 2px;
+}
+.alloc-input {
+    width: 85px; padding: 3px 6px; text-align: right;
+    background: var(--bg-input); border: 1px solid var(--border);
+    color: var(--text-heading); border-radius: var(--radius);
+    font-size: 0.82rem; font-family: inherit;
+}
+.alloc-input:focus { border-color: var(--accent); outline: none; }
+.alloc-input.changed { border-color: var(--accent); background: rgba(79,140,229,0.06); }
+.alloc-total-input {
+    width: 100%; padding: 4px 8px; text-align: right;
+    background: var(--bg-input); border: 1px solid var(--border);
+    color: var(--text-heading); border-radius: var(--radius);
+    font-size: 0.88rem; font-weight: 600; font-family: inherit;
+}
+.alloc-total-input:focus { border-color: var(--accent); outline: none; }
+
+.alloc-bar {
+    display: flex; height: 6px; border-radius: 3px; overflow: hidden;
+    background: var(--bg-input); margin: 8px 0 4px;
+}
+.alloc-bar-seg { height: 100%; transition: width 0.3s ease; }
+.alloc-summary {
+    display: flex; justify-content: space-between; font-size: 0.78rem;
+    color: var(--text-muted); padding: 4px 0;
+}
+.alloc-actions { display: flex; gap: 8px; margin-top: 10px; }
+.btn-apply {
+    flex: 1; padding: 6px 0; background: var(--accent); color: #fff; border: none;
+    border-radius: var(--radius); cursor: pointer; font-size: 0.82rem;
+    font-weight: 500; transition: var(--transition);
+}
+.btn-apply:hover { filter: brightness(1.15); }
+.btn-reset-alloc {
+    padding: 6px 12px; background: transparent; color: var(--text-muted);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    cursor: pointer; font-size: 0.8rem;
+}
+.btn-reset-alloc:hover { color: var(--text-primary); border-color: var(--text-muted); }
+.btn-save-alloc {
+    padding: 6px 12px; background: transparent; color: var(--text-secondary);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    cursor: pointer; font-size: 0.8rem; transition: var(--transition); font-family: inherit;
+}
+.btn-save-alloc:hover { color: var(--accent); border-color: var(--accent); }
+.btn-save-alloc.saved { color: #34d399; border-color: #34d399; pointer-events: none; }
+.alloc-hint { font-size: 0.75rem; color: var(--accent); margin-top: 6px; text-align: center; }
+
+/* ========== 右侧结果 ========== */
+.right-panel { min-width: 0; overflow: hidden; }
+
+/* Tab 切换 */
+.tab-bar {
+    display: flex; gap: 0; margin-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+}
+.tab-btn {
+    padding: 6px 16px; font-size: 0.84rem; font-weight: 500;
+    color: var(--text-muted); background: none; border: none;
+    border-bottom: 2px solid transparent; cursor: pointer;
+    transition: var(--transition); font-family: inherit;
+}
+.tab-btn:hover { color: var(--text-heading); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* 筛选栏 */
+.filter-row {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
+}
+.mode-btn {
+    padding: 3px 10px; font-size: 0.8rem; border-radius: var(--radius);
+    border: 1px solid var(--border); background: transparent;
+    color: var(--text-secondary); cursor: pointer; transition: var(--transition);
+}
+.mode-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* 指标行 */
+.metrics-strip {
+    display: flex; gap: 0; margin-bottom: 12px;
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+    overflow: hidden;
+}
+.ms-item {
+    flex: 1; padding: 8px 12px; border-right: 1px solid var(--border-light);
+    text-align: center; min-width: 0;
+}
+.ms-item:last-child { border-right: none; }
+.ms-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 2px; }
+.ms-value { font-size: 0.95rem; font-weight: 600; color: var(--text-heading); }
+.ms-sub { font-size: 0.72rem; color: var(--text-muted); }
+
+/* 图表并排 */
+.chart-pair {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;
+}
+@media (max-width: 1100px) { .chart-pair { grid-template-columns: 1fr; } }
+
+/* 全宽底部 */
+.full-width-section {
+    max-width: 1400px; margin: 0 auto; padding: 0 24px 24px;
+}
+
+/* 色点 */
+.cdot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 2px;
+    margin-right: 4px; vertical-align: middle; flex-shrink: 0;
+}
+
+/* ========== 方案列表 ========== */
+.plan-section-title {
+    font-size: 0.82rem; font-weight: 600; color: var(--text-heading);
+    margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;
+}
+.plan-list { list-style: none; padding: 0; margin: 0; }
+.plan-item {
+    display: flex; align-items: center; gap: 6px; padding: 5px 0;
+    border-bottom: 1px solid var(--border-light); font-size: 0.78rem;
+}
+.plan-item:last-child { border-bottom: none; }
+.plan-name {
+    flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; color: var(--text-primary); cursor: pointer;
+}
+.plan-name:hover { color: var(--accent); }
+.plan-final-badge {
+    font-size: 0.65rem; padding: 1px 5px; border-radius: 3px;
+    background: var(--accent); color: #fff; flex-shrink: 0;
+}
+.plan-action-btn {
+    padding: 1px 5px; font-size: 0.68rem; background: none; border: 1px solid var(--border);
+    color: var(--text-muted); cursor: pointer; border-radius: 3px; transition: var(--transition);
+    font-family: inherit; white-space: nowrap;
+}
+.plan-action-btn:hover { color: var(--text-primary); border-color: var(--accent); }
+.plan-action-btn.danger:hover { color: var(--loss); border-color: var(--loss); }
+.plan-action-btn.final-active { color: var(--accent); border-color: var(--accent); }
+.plan-save-row {
+    display: flex; gap: 4px; margin-top: 6px;
+}
+.plan-name-input {
+    flex: 1; padding: 3px 6px; font-size: 0.78rem; background: var(--bg-input);
+    border: 1px solid var(--border); color: var(--text-heading);
+    border-radius: var(--radius); font-family: inherit;
+}
+.plan-name-input:focus { border-color: var(--accent); outline: none; }
+.plan-name-input::placeholder { color: var(--text-muted); }
+.btn-save-plan {
+    padding: 3px 8px; font-size: 0.75rem; background: var(--accent); color: #fff;
+    border: none; border-radius: var(--radius); cursor: pointer; font-family: inherit;
+    white-space: nowrap;
+}
+.btn-save-plan:hover { filter: brightness(1.15); }
+.btn-compare {
+    padding: 3px 8px; font-size: 0.72rem; background: transparent; color: var(--text-secondary);
+    border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer;
+    font-family: inherit; transition: var(--transition);
+}
+.btn-compare:hover { color: var(--accent); border-color: var(--accent); }
+
+/* ========== 方案对比弹窗 ========== */
+.compare-overlay {
+    display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: var(--overlay-bg); z-index: 1000; align-items: center; justify-content: center;
+}
+.compare-overlay.active { display: flex; }
+.compare-box {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    width: 90%; max-width: 900px; max-height: 80vh; overflow: auto; padding: 20px 24px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+.compare-title {
+    font-size: 1rem; font-weight: 600; color: var(--text-heading); margin-bottom: 12px;
+    display: flex; align-items: center; justify-content: space-between;
+}
+.compare-close {
+    padding: 2px 8px; background: none; border: 1px solid var(--border);
+    color: var(--text-muted); cursor: pointer; border-radius: var(--radius);
+    font-size: 0.85rem;
+}
+.compare-close:hover { color: var(--text-primary); }
+.compare-table { width: 100%; font-size: 0.82rem; border-collapse: collapse; }
+.compare-table th, .compare-table td {
+    padding: 6px 10px; border-bottom: 1px solid var(--border-light); text-align: right;
+}
+.compare-table th:first-child, .compare-table td:first-child { text-align: left; }
+.compare-table th { color: var(--text-muted); font-weight: 500; font-size: 0.75rem; }
+.compare-table .best { color: var(--profit); font-weight: 600; }
+.compare-select-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.compare-check { display: flex; align-items: center; gap: 4px; font-size: 0.8rem; color: var(--text-primary); }
+.compare-check input { accent-color: var(--accent); }
+.compare-loading { text-align: center; padding: 20px; color: var(--text-muted); font-size: 0.85rem; }
+
+/* ========== 组合相关性分析 ========== */
+.pc-score-ring {
+    width: 90px; height: 90px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; flex-direction: column;
+    border: 4px solid var(--border);
+}
+.pc-score-ring .num { font-size: 1.6rem; font-weight: 700; line-height: 1; }
+.pc-score-ring .lbl { font-size: 0.62rem; color: var(--text-muted); margin-top: 2px; }
+.pc-type-bar {
+    display: flex; height: 10px; border-radius: 5px; overflow: hidden; width: 100%;
+    background: var(--bg-input);
+}
+.pc-type-bar span { height: 100%; transition: width 0.3s ease; }
+.pc-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.pc-legend-item { display: flex; align-items: center; gap: 4px; font-size: 0.72rem; color: var(--text-secondary); }
+.pc-legend-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+.pc-risk-list { margin: 10px 0 0; padding: 0; list-style: none; }
+.pc-risk-list li {
+    font-size: 0.76rem; color: var(--text-secondary); padding: 3px 0 3px 16px;
+    position: relative;
+}
+.pc-risk-list li::before {
+    content: '⚠'; position: absolute; left: 0; top: 3px; font-size: 0.68rem;
+}
+.pc-pair-table {
+    width: 100%; font-size: 0.78rem; border-collapse: collapse;
+}
+.pc-pair-table th {
+    padding: 6px 8px; font-size: 0.7rem; color: var(--text-muted); font-weight: 500;
+    text-align: center; border-bottom: 1px solid var(--border);
+}
+.pc-pair-table th:first-child { text-align: left; }
+.pc-pair-table td {
+    padding: 6px 8px; text-align: center; border-bottom: 1px solid var(--border-light);
+    color: var(--text-primary);
+}
+.pc-pair-table td:first-child { text-align: left; font-weight: 500; color: var(--text-heading); }
+.pc-depth-tag {
+    display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: 0.7rem;
+    font-weight: 500; white-space: nowrap;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+{% set colors = ['#4f8ce5', '#34d399', '#fbbf24', '#f87171', '#a78bfa', '#fb923c', '#38bdf8', '#f472b6'] %}
+
+<!-- ========== 顶部栏 ========== -->
+<div class="group-sticky-header">
+    <div class="group-header-inner">
+        <div style="display:flex; align-items:center; gap:8px;">
+            <select class="group-switcher" onchange="if(this.value) window.location.href='/group/'+this.value">
+                {% for g in all_groups %}
+                <option value="{{ g.id }}" {{ 'selected' if g.id == group.id }}>{{ g.name }}</option>
+                {% endfor %}
+            </select>
+            <a href="{{ url_for('group.group_edit', group_id=group.id) }}" class="btn btn-ghost btn-sm" style="font-size:0.78rem; display:inline-flex; align-items:center;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
+            </a>
+        </div>
+        {% if group.description %}
+        <span style="font-size:0.78rem; color:var(--text-muted); flex:1; text-align:center;">{{ group.description }}</span>
+        {% endif %}
+        <div style="display:flex; align-items:center; gap:6px;">
+            <button class="btn btn-ghost btn-sm" style="font-size:0.78rem;" onclick="exportGroupConfig({{ group.id }})" title="导出策略组配置（供影子系统导入）">导出配置</button>
+            <a href="{{ url_for('index') }}" class="btn btn-ghost btn-sm" style="font-size:0.8rem;">← 首页</a>
+        </div>
+    </div>
+</div>
+
+<!-- ========== 双栏主体 ========== -->
+<div class="group-layout">
+
+<!-- ==================== 左侧：资金配比 ==================== -->
+<div class="left-panel">
+<div class="card" style="padding:12px;">
+    <div style="font-weight:600; font-size:0.88rem; color:var(--text-heading); margin-bottom:8px;">资金配比</div>
+
+    <!-- 总资金 -->
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+        <span style="font-size:0.78rem; color:var(--text-muted);">总资金 (USDT)</span>
+        <input type="number" id="totalCapitalInput" class="alloc-total-input" style="width:110px;"
+               value="{{ total_capital | int }}" min="0" step="100"
+               data-original="{{ group.total_capital }}"
+               oninput="onAllocChanged()">
+    </div>
+
+    <!-- 分配条 -->
+    <div id="allocBar" class="alloc-bar">
+        {% for s in group_strategies %}
+        {% set pct = (s.initial_capital / total_capital * 100) if total_capital > 0 else 0 %}
+        <div class="alloc-bar-seg" style="width:{{ pct }}%; background:{{ colors[loop.index0 % 8] }};"></div>
+        {% endfor %}
+        {% set reserve_pct = (reserve_capital / total_capital * 100) if total_capital > 0 else 0 %}
+        {% if reserve_pct > 0 %}
+        <div class="alloc-bar-seg" style="width:{{ reserve_pct }}%; background:var(--border-light);"></div>
+        {% endif %}
+    </div>
+
+    <!-- 各策略分配 -->
+    {% for s in group_strategies %}
+    <div class="alloc-item">
+        <span class="alloc-item-name">
+            <span class="cdot" style="background:{{ colors[loop.index0 % 8] }};"></span>
+            {{ s.name }}<span class="alloc-item-meta">{{ s.leverage }}x</span>
+        </span>
+        <span class="alloc-pct" id="allocPct_{{ s.id }}">{% if total_capital > 0 %}{{ '{:.0f}'.format(s.initial_capital / total_capital * 100) }}%{% endif %}</span>
+        <input type="number" class="alloc-input strategy-alloc"
+               data-sid="{{ s.id }}"
+               data-original="{{ s.original_capital if s.original_capital is defined else s.initial_capital }}"
+               value="{{ s.initial_capital | int }}"
+               min="0" step="100" oninput="onAllocChanged()">
+    </div>
+    {% endfor %}
+
+    <!-- 汇总 -->
+    <div class="alloc-summary" style="margin-top:6px; border-top:1px solid var(--border); padding-top:6px;">
+        <span>交易 <strong id="tradingSumDisplay">{{ '{:,.0f}'.format(trading_capital) }}</strong></span>
+        <span>备用 <strong id="reserveDisplay">{{ '{:,.0f}'.format(reserve_capital) }}</strong></span>
+    </div>
+
+    <!-- 操作 -->
+    <div class="alloc-actions">
+        <button class="btn-apply" id="applyBtn" onclick="applyAllocation()">应用调整</button>
+        <button class="btn-save-alloc" id="saveBtn" onclick="saveAllocation()" title="将当前配比保存为默认值">💾 保存</button>
+        {% if is_custom_alloc %}
+        <button class="btn-reset-alloc" onclick="resetAllocation()">恢复</button>
+        {% endif %}
+    </div>
+    <div class="alloc-hint" id="allocHint" style="display:none;"></div>
+</div>
+
+<!-- ========== 方案列表 ========== -->
+<div class="card" style="padding:12px; margin-top:10px;">
+    <div class="plan-section-title">
+        <span>方案</span>
+        {% if plans|length >= 2 %}
+        <button class="btn-compare" onclick="openCompare()">对比</button>
+        {% endif %}
+    </div>
+
+    <!-- 保存当前为新方案 -->
+    <div class="plan-save-row">
+        <input type="text" class="plan-name-input" id="planNameInput" placeholder="方案名称" maxlength="30">
+        <button class="btn-save-plan" onclick="savePlan()">保存为方案</button>
+    </div>
+
+    <!-- 已有方案列表 -->
+    {% if plans %}
+    <ul class="plan-list" id="planList" style="margin-top:8px;">
+        {% for p in plans %}
+        <li class="plan-item" data-plan-id="{{ p.id }}">
+            <span class="plan-name" onclick="delayLoadPlan(event, {{ p.id }})" ondblclick="startRenamePlan(event, {{ p.id }}, this)" title="单击加载 / 双击重命名">{{ p.name }}</span>
+            {% if final_plan_id == p.id %}
+            <span class="plan-final-badge">最终</span>
+            {% endif %}
+            <button class="plan-action-btn" onclick="startRenamePlanBtn({{ p.id }})" title="重命名"
+                    style="font-size:0.7rem;">✎</button>
+            <button class="plan-action-btn {{ 'final-active' if final_plan_id == p.id }}"
+                    onclick="toggleFinal({{ p.id }})" title="{{ '取消最终方案' if final_plan_id == p.id else '设为最终方案' }}">
+                {{ '★' if final_plan_id == p.id else '☆' }}
+            </button>
+            <button class="plan-action-btn danger" onclick="deletePlan({{ p.id }}, '{{ p.name }}')" title="删除">✕</button>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <div style="margin-top:8px; font-size:0.75rem; color:var(--text-muted); text-align:center;">
+        暂无保存方案
+    </div>
+    {% endif %}
+</div>
+</div>
+
+<!-- ==================== 右侧：结果展示 ==================== -->
+<div class="right-panel">
+
+<!-- 筛选栏 -->
+{% if available_years %}
+<div class="filter-row">
+    <span style="font-size:0.78rem; color:var(--text-muted);">年份</span>
+    {% for yr in available_years %}
+    <a href="javascript:void(0)" onclick="applyWithYear({{ yr }})"
+       class="filter-btn {{ 'active' if start_year == yr }}" style="font-size:0.8rem; padding:3px 10px;">{{ yr }}</a>
+    {% endfor %}
+    <span style="width:1px; height:16px; background:var(--border-light); margin:0 4px;"></span>
+    <button class="mode-btn {{ 'active' if mode == 'cumulative' }}" onclick="switchMode('cumulative')">从该年起</button>
+    <button class="mode-btn {{ 'active' if mode == 'yearly' }}" onclick="switchMode('yearly')">仅该年</button>
+</div>
+{% endif %}
+
+<!-- Tab 栏 -->
+<div class="tab-bar">
+    <button class="tab-btn {{ 'active' if active_tab == 'performance' or (active_tab not in ['yearly','profile','rebalance']) }}" data-tab="performance" onclick="switchTab('performance')">组合历史表现</button>
+    <button class="tab-btn {{ 'active' if active_tab == 'yearly' }}" data-tab="yearly" onclick="switchTab('yearly')">组合年度收益</button>
+    <button class="tab-btn {{ 'active' if active_tab == 'profile' }}" data-tab="profile" onclick="switchTab('profile')">组合画像</button>
+    <button class="tab-btn {{ 'active' if active_tab == 'rebalance' }}" data-tab="rebalance" onclick="switchTab('rebalance')">组合调仓</button>
+</div>
+
+<!-- ==================== Tab 1: 历史表现 ==================== -->
+<div class="tab-content {{ 'active' if active_tab == 'performance' or (active_tab not in ['yearly','profile','rebalance']) }}" id="tabPerformance">
+
+{% if group_metrics %}
+
+<!-- 指标条：一行 8 个 -->
+<div class="metrics-strip">
+    <div class="ms-item">
+        <div class="ms-label">总收益</div>
+        <div class="ms-value {{ 'text-profit' if group_metrics.total_pnl > 0 else 'text-loss' if group_metrics.total_pnl < 0 }}">
+            {{ '{:+,.2f}'.format(group_metrics.total_pnl) }}
+        </div>
+    </div>
+    <div class="ms-item">
+        <div class="ms-label">收益率</div>
+        <div class="ms-value {{ 'text-profit' if group_metrics.total_return_pct > 0 else 'text-loss' if group_metrics.total_return_pct < 0 }}">
+            {{ '{:+.2f}'.format(group_metrics.total_return_pct) }}%
+        </div>
+    </div>
+    <div class="ms-item">
+        <div class="ms-label">最大回撤</div>
+        <div class="ms-value text-loss">{{ group_metrics.max_drawdown_pct }}%</div>
+    </div>
+    <div class="ms-item">
+        <div class="ms-label">决策数</div>
+        <div class="ms-value">{{ group_metrics.decision_count }}</div>
+    </div>
+    <div class="ms-item">
+        <div class="ms-label">胜率 <span style="font-size:0.6rem;color:var(--text-muted);font-weight:400;">(笔数加权)</span></div>
+        <div class="ms-value">{{ group_metrics.win_rate }}%</div>
+    </div>
+    <div class="ms-item">
+        <div class="ms-label">盈亏比</div>
+        <div class="ms-value">{{ group_metrics.profit_loss_ratio }}</div>
+    </div>
+    <div class="ms-item" title="Sharpe {{ group_metrics.sharpe_ratio }}">
+        <div class="ms-label">Sortino</div>
+        <div class="ms-value">{{ group_metrics.sortino_ratio }}</div>
+    </div>
+    <div class="ms-item">
+        <div class="ms-label">期望值</div>
+        <div class="ms-value {{ 'text-profit' if group_metrics.expected_value > 0 else 'text-loss' if group_metrics.expected_value < 0 }}">
+            {{ '{:+.2f}'.format(group_metrics.expected_value) }}%
+        </div>
+    </div>
+    <div class="ms-item" title="所有策略同时空仓的时间占比（加权平均空仓率 {{ group_metrics.avg_flat_ratio }}%）">
+        <div class="ms-label">空仓率</div>
+        <div class="ms-value">{{ group_metrics.flat_ratio }}%</div>
+    </div>
+    {% set rec = group_metrics.group_recovery %}
+    <div class="ms-item" title="{% if rec.is_recovering %}当前回撤尚未恢复到前高，已持续 {{ rec.current_recovery_days }} 天{% elif rec.recovery_start %}{{ rec.recovery_start }} → {{ rec.recovery_end }}{% endif %}">
+        <div class="ms-label">最长修复</div>
+        <div class="ms-value">{% if rec.max_recovery_days > 0 %}{{ rec.max_recovery_days }}天{% else %}—{% endif %}</div>
+        {% if rec.is_recovering %}
+        <div class="text-loss" style="font-size:0.6rem; line-height:1.2;">未回前高 {{ rec.current_recovery_days }}天</div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 各策略表现 -->
+<div class="card mb-3" style="overflow:hidden;">
+    <div class="table-wrap" style="margin:0;">
+        <table style="font-size:0.82rem;">
+            <thead>
+                <tr>
+                    <th>策略</th>
+                    <th>品种</th>
+                    <th>收益</th>
+                    <th>收益率</th>
+                    <th>回撤</th>
+                    <th>浮亏</th>
+                    <th>胜率</th>
+                    <th>盈亏比</th>
+                    <th>期望值</th>
+                    <th>空仓率</th>
+                    <th>贡献</th>
+                    <th>决策</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ps in per_strategy %}
+                <tr>
+                    <td style="white-space:nowrap;">
+                        <span class="cdot" style="background:{{ colors[loop.index0 % 8] }};"></span>
+                        <a href="{{ url_for('strategy.strategy_detail', strategy_id=ps.id) }}" class="text-heading" style="font-weight:500;">{{ ps.name }}</a>
+                        {% set _mt = ps.strategy_type or '' %}
+                        {% set _mt_labels = {'mean_reversion': '均值回归', 'trend_following': '趋势捕捉', 'hybrid': '混合策略'} %}
+                        {% set _mt_colors = {'mean_reversion': '#a78bfa', 'trend_following': '#34d399', 'hybrid': '#60a5fa'} %}
+                        {% if _mt and _mt in _mt_labels %}
+                        <span style="display:inline-block; font-size:0.62rem; padding:0 4px; border-radius:3px; background:{{ _mt_colors[_mt] }}18; color:{{ _mt_colors[_mt] }}; border:1px solid {{ _mt_colors[_mt] }}30; margin-left:3px; vertical-align:middle; line-height:1.5;">{{ _mt_labels[_mt] }}</span>
+                        {% endif %}
+                    </td>
+                    <td style="color:var(--text-muted);">{{ ps.pair or '-' }}</td>
+                    {% if ps.error is defined %}
+                    <td colspan="9" class="text-muted">{{ ps.error }}</td>
+                    {% else %}
+                    <td class="{{ 'text-profit' if ps.total_pnl > 0 else 'text-loss' if ps.total_pnl < 0 }}">
+                        {{ '{:+,.0f}'.format(ps.total_pnl) }}
+                    </td>
+                    <td class="{{ 'text-profit' if ps.total_return_pct > 0 else 'text-loss' if ps.total_return_pct < 0 }}">
+                        {{ '{:+.1f}'.format(ps.total_return_pct) }}%
+                    </td>
+                    <td class="text-loss">{{ ps.max_drawdown_pct }}%</td>
+                    <td class="text-loss">{{ ps.max_floating_loss_pct }}%</td>
+                    <td>{{ ps.win_rate }}%</td>
+                    <td>{{ ps.profit_loss_ratio }}</td>
+                    <td class="{{ 'text-profit' if ps.expected_value > 0 else 'text-loss' if ps.expected_value < 0 }}">
+                        {{ '{:+.2f}'.format(ps.expected_value) }}%
+                    </td>
+                    <td>{{ ps.flat_ratio|default(0) }}%</td>
+                    {% set ct = group_metrics.contribution[loop.index0] if group_metrics.contribution|length > loop.index0 else none %}
+                    <td style="white-space:nowrap;" title="{% if ct and ct.marginal %}去掉后 Sortino {{ ct.marginal.sortino_without }} · 回撤 {{ ct.marginal.max_dd_without }}%{% endif %}">
+                        {% if ct %}
+                        {% if ct.contribution_type == 'positive' %}
+                        <span class="text-profit">+{{ ct.contribution_pct }}%</span>
+                        {% elif ct.contribution_type == 'negative' %}
+                        <span class="text-loss">-{{ ct.contribution_pct }}%</span>
+                        {% else %}0{% endif %}
+                        {% endif %}
+                    </td>
+                    <td>{{ ps.decision_count }}</td>
+                    {% endif %}
+                    <td>
+                        <a href="{{ url_for('strategy.strategy_detail', strategy_id=ps.id, year=start_year, reset_capital=1) }}"
+                           class="btn btn-ghost btn-sm" style="font-size:0.72rem; padding:1px 6px;">→</a>
+                    </td>
+                </tr>
+                {% endfor %}
+                <!-- 汇总行 -->
+                {% if per_strategy %}
+                <tr style="border-top:2px solid var(--border); font-weight:600;">
+                    <td>合计</td>
+                    <td>-</td>
+                    <td class="{{ 'text-profit' if group_metrics.total_pnl > 0 else 'text-loss' }}">
+                        {{ '{:+,.0f}'.format(group_metrics.total_pnl) }}
+                    </td>
+                    <td class="{{ 'text-profit' if group_metrics.total_return_pct > 0 else 'text-loss' }}">
+                        {{ '{:+.1f}'.format(group_metrics.total_return_pct) }}%
+                    </td>
+                    <td class="text-loss">{{ group_metrics.max_drawdown_pct }}%</td>
+                    <td class="text-loss">-{{ group_metrics.max_floating_loss_pct }}%</td>
+                    <td>{{ group_metrics.win_rate }}%</td>
+                    <td>{{ group_metrics.profit_loss_ratio }}</td>
+                    <td class="{{ 'text-profit' if group_metrics.expected_value > 0 else 'text-loss' if group_metrics.expected_value < 0 }}">
+                        {{ '{:+.2f}'.format(group_metrics.expected_value) }}%
+                    </td>
+                    <td>{{ group_metrics.flat_ratio }}%</td>
+                    <td>—</td>
+                    <td>{{ group_metrics.decision_count }}</td>
+                    <td></td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 资金曲线 + 回撤修复曲线 -->
+{% if group_metrics.combined_curve %}
+<div class="chart-pair">
+    <div class="card" style="overflow:hidden;">
+        <div style="padding:8px 12px 0; font-size:0.82rem; font-weight:600; color:var(--text-heading);">资金曲线</div>
+        <div id="equityChart" style="width:100%; height:240px;"></div>
+    </div>
+    <div class="card" style="overflow:hidden;">
+        <div style="padding:8px 12px 0; font-size:0.82rem; font-weight:600; color:var(--text-heading);">回撤修复</div>
+        <div id="drawdownChart" style="width:100%; height:240px;"></div>
+    </div>
+</div>
+{% endif %}
+
+<!-- 同时空仓分布 -->
+{% if group_metrics.idle_distribution %}
+{% set idle = group_metrics.idle_distribution %}
+{% set total_strats = idle|length - 1 %}
+<div class="card" style="overflow:hidden; padding:12px 16px;">
+    <div style="font-size:0.82rem; font-weight:600; color:var(--text-heading); margin-bottom:10px;">持仓分布</div>
+    <!-- 堆叠条 -->
+    <div style="display:flex; height:24px; border-radius:6px; overflow:hidden; background:var(--bg-input);">
+        {% set bar_colors = ['#94a3b8', '#f87171', '#fbbf24', '#34d399', '#4f8ce5', '#a78bfa', '#fb923c', '#f472b6'] %}
+        {% for item in idle %}
+        {% if item.pct > 0 %}
+        <div style="width:{{ item.pct }}%; background:{{ bar_colors[loop.index0 % 8] }}; position:relative;"
+             title="{{ item.label }}：{{ item.pct }}%（{{ item.days }}天）">
+            {% if item.pct >= 6 %}
+            <span style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:0.65rem; color:#fff; font-weight:500;">{{ item.pct }}%</span>
+            {% endif %}
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+    <!-- 图例 -->
+    <div style="display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:8px; font-size:0.75rem; color:var(--text-muted);">
+        {% for item in idle %}
+        {% if item.pct > 0 %}
+        <span>
+            <span style="display:inline-block; width:8px; height:8px; border-radius:2px; background:{{ bar_colors[loop.index0 % 8] }}; vertical-align:middle; margin-right:3px;"></span>
+            {{ item.label }} {{ item.pct }}%
+            <span style="color:var(--text-muted); opacity:0.7;">（{{ item.days }}天）</span>
+        </span>
+        {% endif %}
+        {% endfor %}
+    </div>
+    <!-- 摘要 -->
+    {% set zero_active = idle[0] if idle else none %}
+    {% if zero_active and zero_active.pct > 0 %}
+    <div style="margin-top:8px; font-size:0.75rem; color:var(--text-muted); border-top:1px solid var(--border-light); padding-top:8px;">
+        {{ total_strats }}个策略中，<strong style="color:var(--text-heading);">{{ zero_active.pct }}%</strong> 的时间全部空仓（{{ zero_active.days }}天），
+        {% set high_active = idle[-1] if idle else none %}
+        仅 <strong style="color:var(--text-heading);">{{ high_active.pct }}%</strong> 的时间全部持仓
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- 同步回撤风险 -->
+{% if group_metrics.sync_drawdown and group_metrics.sync_drawdown.distribution %}
+{% set sd = group_metrics.sync_drawdown %}
+<div class="card" style="overflow:hidden; padding:12px 16px; margin-top:16px;">
+    <div style="font-size:0.82rem; font-weight:600; color:var(--text-heading); margin-bottom:10px;">同步回撤风险 <span style="font-size:0.65rem; font-weight:400; color:var(--text-muted);">（>{{ sd.threshold_pct }}% 视为回撤）</span></div>
+    <!-- 堆叠条 -->
+    <div style="display:flex; height:24px; border-radius:6px; overflow:hidden; background:var(--bg-input);">
+        {% set dd_colors = ['#34d399', '#a3e635', '#fbbf24', '#fb923c', '#f87171', '#dc2626', '#991b1b', '#450a0a'] %}
+        {% for item in sd.distribution %}
+        {% if item.pct > 0 %}
+        <div style="width:{{ item.pct }}%; background:{{ dd_colors[loop.index0 % 8] }}; position:relative;"
+             title="{{ item.label }}：{{ item.pct }}%（{{ item.days }}天）">
+            {% if item.pct >= 6 %}
+            <span style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:0.65rem; color:#fff; font-weight:500; text-shadow:0 0 2px rgba(0,0,0,0.3);">{{ item.pct }}%</span>
+            {% endif %}
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+    <!-- 图例 -->
+    <div style="display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:8px; font-size:0.75rem; color:var(--text-muted);">
+        {% for item in sd.distribution %}
+        {% if item.pct > 0 %}
+        <span>
+            <span style="display:inline-block; width:8px; height:8px; border-radius:2px; background:{{ dd_colors[loop.index0 % 8] }}; vertical-align:middle; margin-right:3px;"></span>
+            {{ item.label }} {{ item.pct }}%
+        </span>
+        {% endif %}
+        {% endfor %}
+    </div>
+    <!-- 摘要 -->
+    <div style="margin-top:8px; font-size:0.75rem; color:var(--text-muted); border-top:1px solid var(--border-light); padding-top:8px;">
+        {% set high_sync = sd.distribution|selectattr('count', 'ge', 3)|list %}
+        {% set high_pct = high_sync|sum(attribute='pct') %}
+        3+策略同时回撤占比：<strong style="color:{{ '#dc2626' if high_pct > 20 else '#f59e0b' if high_pct > 10 else 'var(--text-heading)' }};">{{ '%.1f'|format(high_pct) }}%</strong>
+        {% if sd.max_sync_depth > 0 %} · 最深同步回撤 <strong class="text-loss">{{ sd.max_sync_depth }}%</strong>{% endif %}
+        {% if sd.worst_period %} · 最危险区间 {{ sd.worst_period.start }} → {{ sd.worst_period.end }}{% endif %}
+    </div>
+</div>
+{% endif %}
+
+{% elif start_year %}
+<div class="card" style="padding:32px; text-align:center;">
+    <div style="color:var(--text-muted); font-size:0.9rem;">所选范围无交易数据</div>
+</div>
+{% else %}
+<div class="card" style="padding:32px; text-align:center;">
+    <div style="color:var(--text-muted); font-size:0.9rem;">请选择起始年份</div>
+</div>
+{% endif %}
+
+</div><!-- tabPerformance -->
+
+<!-- ==================== Tab 2: 年度收益 ==================== -->
+<div class="tab-content {{ 'active' if active_tab == 'yearly' }}" id="tabYearly">
+{% if yearly_returns_full %}
+<div class="card" style="overflow:hidden;">
+    <div class="table-wrap" style="margin:0;">
+        <table style="font-size:0.82rem;">
+            <thead>
+                <tr>
+                    <th>年度</th>
+                    <th>收益率</th>
+                    <th>盈亏 (USDT)</th>
+                    <th>期初</th>
+                    <th>期末</th>
+                    <th>最大回撤</th>
+                    <th>最大浮亏</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in yearly_returns_full %}
+                <tr>
+                    <td>{{ r.period }}</td>
+                    <td class="{{ 'text-profit' if r.return_pct > 0 else 'text-loss' if r.return_pct < 0 }}">
+                        {{ '{:+.2f}'.format(r.return_pct) }}%</td>
+                    <td class="{{ 'text-profit' if r.pnl > 0 else 'text-loss' if r.pnl < 0 }}">
+                        {{ '{:+,.2f}'.format(r.pnl) }}</td>
+                    <td>{{ '{:,.0f}'.format(r.capital_start) }}</td>
+                    <td>{{ '{:,.0f}'.format(r.capital_end) }}</td>
+                    <td class="text-loss">{{ r.max_drawdown_pct }}%</td>
+                    <td class="text-loss">{% if r.max_floating_loss_pct > 0 %}-{% endif %}{{ r.max_floating_loss_pct }}%</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card" style="padding:32px; text-align:center;">
+    <div style="color:var(--text-muted); font-size:0.9rem;">暂无年度收益数据</div>
+</div>
+{% endif %}
+</div><!-- tabYearly -->
+
+<!-- ==================== Tab 3: 组合画像 ==================== -->
+<div class="tab-content {{ 'active' if active_tab == 'profile' }}" id="tabProfile">
+
+{% if group_profiles %}
+<!-- ========== 组合诊断摘要 ========== -->
+{% if group_metrics and per_strategy %}
+<div class="card mb-3" style="padding:14px 16px;">
+    <div style="font-weight:600; font-size:0.88rem; color:var(--text-heading); margin-bottom:10px;">组合诊断</div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:0.82rem;">
+        <!-- 优势 -->
+        <div>
+            <div style="color:#22c55e; font-weight:600; font-size:0.75rem; margin-bottom:6px;">STRENGTHS</div>
+            <ul style="margin:0; padding-left:16px; line-height:1.7; color:var(--text-primary);">
+                {% if group_metrics.profit_loss_ratio >= 1.5 %}
+                <li>资金加权盈亏比 {{ group_metrics.profit_loss_ratio }}，策略整体盈利能力强</li>
+                {% endif %}
+                {% if group_metrics.win_rate >= 80 %}
+                <li>胜率 {{ group_metrics.win_rate }}%，决策质量优秀</li>
+                {% endif %}
+                {% if portfolio_correlation and portfolio_correlation.summary.diversification_score >= 60 %}
+                <li>分散化评分 {{ portfolio_correlation.summary.diversification_score|int }}/100，策略间互补性好</li>
+                {% endif %}
+                {% set best_ps = per_strategy|sort(attribute='total_pnl', reverse=True)|first %}
+                {% if best_ps and best_ps.total_pnl > 0 %}
+                <li>最强贡献：{{ best_ps.name }}（+${{ '{:,.0f}'.format(best_ps.total_pnl) }}）</li>
+                {% endif %}
+            </ul>
+        </div>
+        <!-- 劣势 -->
+        <div>
+            <div style="color:#ef4444; font-weight:600; font-size:0.75rem; margin-bottom:6px;">WEAKNESSES</div>
+            <ul style="margin:0; padding-left:16px; line-height:1.7; color:var(--text-primary);">
+                {% if group_metrics.max_drawdown_pct|float > 30 %}
+                <li>最大回撤 {{ group_metrics.max_drawdown_pct }}%，风险偏高</li>
+                {% endif %}
+                {% if portfolio_correlation and portfolio_correlation.summary.diversification_score < 50 %}
+                <li>分散化评分仅 {{ portfolio_correlation.summary.diversification_score|int }}，策略冗余风险</li>
+                {% endif %}
+                {% set worst_ps = per_strategy|sort(attribute='total_pnl')|first %}
+                {% if worst_ps and worst_ps.total_pnl < 0 %}
+                <li>最大拖累：{{ worst_ps.name }}（${{ '{:,.0f}'.format(worst_ps.total_pnl) }}）</li>
+                {% endif %}
+                {% if group_metrics.profit_loss_ratio < 1.0 %}
+                <li>盈亏比 {{ group_metrics.profit_loss_ratio }} < 1.0，整体亏损倾向</li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- 组合综合评分 -->
+{% if group_composite_scores %}
+<div class="card mb-3" style="padding:16px;">
+    <div style="display:flex; align-items:center; gap:20px; flex-wrap:wrap;">
+        <!-- 雷达图 -->
+        <div id="groupRadarChart" style="width:240px; height:200px; flex-shrink:0;"></div>
+        <!-- 综合评分 + 维度条 -->
+        <div style="flex:1; min-width:200px;">
+            <div style="display:flex; align-items:baseline; gap:8px; margin-bottom:12px;">
+                <span style="font-size:2rem; font-weight:700; color:var(--text-heading);">{{ group_composite_scores.overall }}</span>
+                <span style="font-size:0.82rem; color:var(--text-muted);">组合综合评分</span>
+                <span style="font-size:0.72rem; color:var(--text-muted); margin-left:auto;">(按资金权重加权)</span>
+            </div>
+            {% for item in group_composite_scores.score_list %}
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                <span style="font-size:0.75rem; color:var(--text-secondary); width:70px; text-align:right; flex-shrink:0;">{{ item.label }}</span>
+                <div style="flex:1; height:6px; background:var(--border); border-radius:3px; overflow:hidden;">
+                    <div style="height:100%; width:{{ item.score }}%; border-radius:3px;
+                                background:{% if item.score >= 70 %}#34d399{% elif item.score >= 40 %}#fbbf24{% else %}#f87171{% endif %};"></div>
+                </div>
+                <span style="font-size:0.75rem; color:var(--text-heading); width:28px; text-align:right; flex-shrink:0;">{{ item.score }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- ========== 组合相关性与互补深度分析 ========== -->
+{% if portfolio_correlation %}
+{% set pc = portfolio_correlation %}
+{% set sm = pc.summary %}
+
+{# Card 1 — 组合分散化评估 #}
+<div class="card mb-3" style="padding:16px;">
+    <div style="font-weight:600; font-size:0.88rem; color:var(--text-heading); margin-bottom:14px; padding-bottom:8px; border-bottom:1px solid var(--border-light);">
+        策略间相关性与互补深度
+    </div>
+    <div style="display:flex; gap:20px; align-items:flex-start; flex-wrap:wrap;">
+        {# 左侧 — 分散化评分圆环 #}
+        <div class="pc-score-ring" style="border-color:{{ sm.recommendation_color }};">
+            <span class="num" style="color:{{ sm.recommendation_color }};">{{ sm.diversification_score|int }}</span>
+            <span class="lbl">分散化</span>
+        </div>
+        {# 右侧 — 配对分布 + 结论 #}
+        <div style="flex:1; min-width:200px;">
+            {% set td = sm.pair_type_distribution %}
+            {% set total_pairs = td['深度互补'] + td['逻辑分散'] + td['时间互补'] + td['策略冗余'] %}
+            {% if total_pairs > 0 %}
+            <div class="pc-type-bar">
+                {% if td['深度互补'] > 0 %}<span style="width:{{ (td['深度互补'] / total_pairs * 100)|round(1) }}%; background:#059669;"></span>{% endif %}
+                {% if td['逻辑分散'] > 0 %}<span style="width:{{ (td['逻辑分散'] / total_pairs * 100)|round(1) }}%; background:#3b82f6;"></span>{% endif %}
+                {% if td['时间互补'] > 0 %}<span style="width:{{ (td['时间互补'] / total_pairs * 100)|round(1) }}%; background:#d97706;"></span>{% endif %}
+                {% if td['策略冗余'] > 0 %}<span style="width:{{ (td['策略冗余'] / total_pairs * 100)|round(1) }}%; background:#dc2626;"></span>{% endif %}
+            </div>
+            <div class="pc-legend">
+                {% if td['深度互补'] > 0 %}<span class="pc-legend-item"><span class="pc-legend-dot" style="background:#059669;"></span>深度互补 {{ td['深度互补'] }}</span>{% endif %}
+                {% if td['逻辑分散'] > 0 %}<span class="pc-legend-item"><span class="pc-legend-dot" style="background:#3b82f6;"></span>逻辑分散 {{ td['逻辑分散'] }}</span>{% endif %}
+                {% if td['时间互补'] > 0 %}<span class="pc-legend-item"><span class="pc-legend-dot" style="background:#d97706;"></span>时间互补 {{ td['时间互补'] }}</span>{% endif %}
+                {% if td['策略冗余'] > 0 %}<span class="pc-legend-item"><span class="pc-legend-dot" style="background:#dc2626;"></span>策略冗余 {{ td['策略冗余'] }}</span>{% endif %}
+            </div>
+            {% endif %}
+            <div style="margin-top:10px; font-size:0.8rem; color:{{ sm.recommendation_color }}; font-weight:500;">
+                {{ sm.recommendation }}
+            </div>
+            {% if sm.avg_correlation > 0 %}
+            <div style="font-size:0.72rem; color:var(--text-muted); margin-top:4px;">
+                平均日频相关性 {{ sm.avg_correlation }}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% if sm.key_risks %}
+    <ul class="pc-risk-list">
+        {% for risk in sm.key_risks %}
+        <li>{{ risk }}</li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+</div>
+
+{# Card 2 — 配对诊断明细 #}
+<div class="card mb-3" style="padding:16px; overflow-x:auto;">
+    <div style="font-weight:600; font-size:0.88rem; color:var(--text-heading); margin-bottom:12px;">
+        配对诊断明细
+    </div>
+    <table class="pc-pair-table">
+        <thead>
+            <tr>
+                <th style="min-width:100px;">策略配对</th>
+                <th>日频相关性</th>
+                <th>同向率</th>
+                <th>重叠率</th>
+                <th>独立率</th>
+                <th>周期比</th>
+                <th>对冲胜率</th>
+                <th>互补深度</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in pc.pairwise %}
+            <tr>
+                <td style="font-size:0.74rem;">{{ p.main_name }} <span style="color:var(--text-muted);">↔</span> {{ p.aux_name }}</td>
+                <td>
+                    {% if p.daily_corr is not none %}
+                    <span style="color:{% if p.daily_corr > 0.3 %}#dc2626{% elif p.daily_corr < -0.1 %}#059669{% else %}var(--text-primary){% endif %};">
+                        {{ p.daily_corr }}
+                    </span>
+                    {% else %}<span style="color:var(--text-muted);">—</span>{% endif %}
+                </td>
+                <td>
+                    {% if p.concurrent_pairs > 0 %}
+                    <span style="color:{% if p.same_dir_rate > 65 %}#dc2626{% else %}var(--text-primary){% endif %};">{{ p.same_dir_rate }}%</span>
+                    <span style="font-size:0.62rem; color:var(--text-muted);">({{ p.concurrent_pairs }}对)</span>
+                    {% else %}<span style="color:var(--text-muted);">—</span>{% endif %}
+                </td>
+                <td>
+                    <span style="color:{% if p.overlap_rate > 60 %}#d97706{% else %}var(--text-primary){% endif %};">{{ p.overlap_rate }}%</span>
+                </td>
+                <td>
+                    <span style="color:{% if p.complement_rate > 50 %}#059669{% else %}#d97706{% endif %};">{{ p.complement_rate }}%</span>
+                </td>
+                <td>
+                    {% if p.large_dur_gap %}
+                    <span style="color:#d97706;">{{ p.dur_ratio }}x ⚠</span>
+                    {% else %}
+                    <span>{{ p.dur_ratio }}x</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if p.hedge_total > 0 %}
+                    <span>{{ p.hedge_rate }}%</span>
+                    <span style="font-size:0.62rem; color:var(--text-muted);">({{ p.hedge_total }}次)</span>
+                    {% else %}<span style="color:var(--text-muted);">—</span>{% endif %}
+                </td>
+                <td>
+                    {% set diag = p.depth_diagnosis %}
+                    {% if diag.label %}
+                    <span class="pc-depth-tag" style="background:{{ diag.color }}18; color:{{ diag.color }}; border:1px solid {{ diag.color }}30;">
+                        {{ diag.label }}
+                    </span>
+                    {% else %}
+                    <span style="color:var(--text-muted); font-size:0.72rem;">{{ diag.description }}</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% if p.depth_diagnosis.label and p.depth_diagnosis.description %}
+            <tr>
+                <td colspan="8" style="padding:2px 8px 8px; border-bottom:1px solid var(--border);">
+                    <div style="font-size:0.7rem; color:var(--text-muted); padding-left:4px;">{{ p.depth_diagnosis.description }}</div>
+                </td>
+            </tr>
+            {% endif %}
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+<!-- 各策略画像卡片 -->
+{% for gp in group_profiles %}
+{% set p = gp.profile %}
+<div class="card mb-3" style="padding:16px;">
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid var(--border-light);">
+        <span style="font-weight:600; font-size:0.95rem; color:var(--text-heading);">{{ gp.name }}</span>
+        <span class="badge badge-accent" style="font-size:0.68rem;">{{ gp.version }}</span>
+        {% set ti = p.type_info %}
+        <span style="font-size:0.7rem; padding:1px 8px; border-radius:4px; background:{{ ti.color }}18; color:{{ ti.color }}; border:1px solid {{ ti.color }}30;">{{ ti.label }} · {{ p.balance_info.label }}</span>
+        <span style="font-size:0.72rem; color:var(--text-muted); margin-left:auto;">权重 {{ gp.weight }}%</span>
+        <span style="font-size:1.1rem; font-weight:700; color:var(--text-heading);">{{ p.dimension_scores.average }}</span>
+        <span style="font-size:0.72rem; color:var(--text-muted);">分</span>
+    </div>
+
+    <!-- 维度评分条 -->
+    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:8px 20px;">
+        {% for item in p.dimension_scores.dimensions %}
+        <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:0.73rem; color:var(--text-secondary); width:65px; text-align:right; flex-shrink:0;">{{ item.name }}</span>
+            <div style="flex:1; height:5px; background:var(--border); border-radius:3px; overflow:hidden;">
+                <div style="height:100%; width:{{ item.value }}%; border-radius:3px;
+                            background:{% if item.value >= 70 %}#34d399{% elif item.value >= 40 %}#fbbf24{% else %}#f87171{% endif %};"></div>
+            </div>
+            <span style="font-size:0.73rem; color:var(--text-heading); width:24px; text-align:right; flex-shrink:0;">{{ item.value }}</span>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- 简要结论 -->
+    <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-light);">
+        <div style="font-size:0.78rem; color:var(--text-secondary); line-height:1.6;">
+            {{ p.balance_description }}
+        </div>
+        {% if p.risk_warning %}
+        <div style="font-size:0.75rem; color:var(--text-muted); margin-top:6px; padding:6px 10px; background:rgba(248,113,113,0.06); border-radius:6px; border-left:2px solid rgba(248,113,113,0.3);">
+            ⚠ {{ p.risk_warning }}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- 市场适应性摘要 -->
+    {% if p.market_adaptation and p.market_adaptation.phases %}
+    <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-light);">
+        <div style="font-size:0.78rem; font-weight:600; color:var(--text-heading); margin-bottom:6px;">市场适应性</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            {% for ph in p.market_adaptation.phases %}
+            <div style="padding:4px 10px; border-radius:6px; background:{{ ph.bg }}; font-size:0.72rem; display:flex; align-items:center; gap:6px;">
+                <span style="color:{{ ph.color }}; font-weight:600;">{{ ph.label }}</span>
+                <span style="color:var(--text-secondary);">{{ ph.trade_count }}笔</span>
+                <span style="color:var(--text-secondary);">胜率{{ ph.win_rate }}%</span>
+                <span class="{{ 'text-profit' if ph.total_return_pct > 0 else 'text-loss' }}">{{ '{:+.1f}'.format(ph.total_return_pct) }}%</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endfor %}
+
+{% else %}
+<div class="card" style="padding:32px; text-align:center;">
+    <div style="color:var(--text-muted); font-size:0.9rem;">暂无组合画像数据</div>
+</div>
+{% endif %}
+
+</div><!-- tabProfile -->
+
+<!-- ==================== 组合调仓 Tab ==================== -->
+<div class="tab-content {{ 'active' if active_tab == 'rebalance' }}" id="tabRebalance">
+  <div style="text-align:center; padding:48px 20px;">
+    <div style="font-size:0.92rem; color:var(--text-muted); margin-bottom:16px;">
+      组合调仓已迁移至独立工作台，拥有完整的左右面板空间
+    </div>
+    <a href="/rebalance?mode=group&group_id={{ group.id }}" class="btn-apply"
+       style="display:inline-block; width:auto; padding:10px 24px; text-decoration:none; font-size:0.88rem;">
+      前往动态调仓工作台 →
+    </a>
+  </div>
+</div><!-- tabRebalance -->
+
+</div><!-- right-panel -->
+</div><!-- group-layout -->
+
+<!-- ========== 方案对比弹窗 ========== -->
+<div class="compare-overlay" id="compareOverlay">
+    <div class="compare-box">
+        <div class="compare-title">
+            <span>方案对比</span>
+            <button class="compare-close" onclick="closeCompare()">✕</button>
+        </div>
+        <!-- 选择方案 -->
+        <div class="compare-select-row" id="compareSelectRow">
+            {% for p in plans %}
+            <label class="compare-check">
+                <input type="checkbox" value="{{ p.id }}" checked> {{ p.name }}
+            </label>
+            {% endfor %}
+        </div>
+        <button class="btn-apply" style="width:auto; padding:4px 16px; font-size:0.8rem; margin-bottom:12px;" onclick="runCompare()">开始对比</button>
+        <div id="compareResult">
+            <div class="compare-loading" style="display:none;" id="compareLoading">计算中…</div>
+            <div id="compareTable"></div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script>
+// ==================== 状态 ====================
+var COLORS = ['#4f8ce5','#34d399','#fbbf24','#f87171','#a78bfa','#fb923c','#38bdf8','#f472b6'];
+var origTotal = {{ group.total_capital }};
+var currentStartYear = {{ start_year or 'null' }};
+var currentMode = '{{ mode }}';
+
+// ==================== Tab 切换 ====================
+var currentTab = '{{ active_tab }}';
+var SERVER_TABS = {'yearly': true, 'profile': true};  // 需要服务端计算的 tabs
+var ALL_TABS = ['performance', 'yearly', 'profile', 'rebalance'];
+function switchTab(name) {
+    if (name === currentTab) return;
+    // 需要服务器计算的 tab，通过导航方式切换（rebalance 不需要服务端预计算）
+    if (SERVER_TABS[name] || SERVER_TABS[currentTab]) {
+        var url = new URL(window.location.href);
+        if (name === 'performance') {
+            url.searchParams.delete('tab');
+        } else {
+            url.searchParams.set('tab', name);
+        }
+        window.location.href = url.toString();
+        return;
+    }
+    // 前端切换
+    currentTab = name;
+    document.querySelectorAll('.tab-btn').forEach(function(b) {
+        b.classList.toggle('active', b.dataset.tab === name);
+    });
+    ALL_TABS.forEach(function(t) {
+        var el = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+        if (el) el.classList.toggle('active', t === name);
+    });
+    if (name === 'performance') {
+        setTimeout(function() {
+            var ec = document.getElementById('equityChart');
+            var dc = document.getElementById('drawdownChart');
+            if (ec) { var inst = echarts.getInstanceByDom(ec); if (inst) inst.resize(); }
+            if (dc) { var inst2 = echarts.getInstanceByDom(dc); if (inst2) inst2.resize(); }
+        }, 50);
+    }
+    // rebalance tab 已迁移至独立工作台，无需 resize
+}
+
+// ==================== 资金配比 ====================
+function getInputs() {
+    var total = parseFloat(document.getElementById('totalCapitalInput').value) || 0;
+    var allocs = [];
+    document.querySelectorAll('.strategy-alloc').forEach(function(el) {
+        allocs.push({ sid: parseInt(el.dataset.sid), val: parseFloat(el.value) || 0,
+                      orig: parseFloat(el.dataset.original) || 0, el: el });
+    });
+    return { total: total, allocs: allocs };
+}
+
+function onAllocChanged() {
+    var d = getInputs();
+    var tradingSum = 0;
+    d.allocs.forEach(function(a) { tradingSum += a.val; });
+    var reserve = d.total - tradingSum;
+
+    document.getElementById('tradingSumDisplay').textContent = tradingSum.toLocaleString();
+    document.getElementById('reserveDisplay').textContent = Math.round(reserve).toLocaleString();
+
+    // 更新分配条
+    var barHtml = '';
+    d.allocs.forEach(function(a, i) {
+        var pct = d.total > 0 ? (a.val / d.total * 100) : 0;
+        barHtml += '<div class="alloc-bar-seg" style="width:'+pct+'%;background:'+COLORS[i%8]+';"></div>';
+    });
+    if (reserve > 0 && d.total > 0)
+        barHtml += '<div class="alloc-bar-seg" style="width:'+(reserve/d.total*100)+'%;background:var(--border-light);"></div>';
+    document.getElementById('allocBar').innerHTML = barHtml;
+
+    // 更新占比
+    d.allocs.forEach(function(a) {
+        var pctEl = document.getElementById('allocPct_' + a.sid);
+        if (pctEl) pctEl.textContent = d.total > 0 ? Math.round(a.val / d.total * 100) + '%' : '';
+    });
+
+    // 高亮修改
+    d.allocs.forEach(function(a) { a.el.classList.toggle('changed', Math.abs(a.val - a.orig) > 0.01); });
+
+    // 提示
+    var hint = document.getElementById('allocHint');
+    if (reserve < 0) {
+        hint.style.display = ''; hint.textContent = '⚠ 超出总资金 ' + Math.abs(Math.round(reserve));
+        hint.style.color = '#f87171';
+    } else {
+        var hasChange = d.allocs.some(function(a) { return Math.abs(a.val - a.orig) > 0.01; }) ||
+                        Math.abs(d.total - origTotal) > 0.01;
+        hint.style.display = hasChange ? '' : 'none';
+        hint.textContent = '点击「应用调整」查看效果';
+        hint.style.color = 'var(--accent)';
+    }
+}
+
+function buildUrl(startYear, mode, tab) {
+    var d = getInputs();
+    var params = [];
+    if (startYear) params.push('start_year=' + startYear);
+    if (mode) params.push('mode=' + mode);
+    if (tab) params.push('tab=' + tab);
+    // 把当前输入的配比带入 URL，无需保存到服务器
+    params.push('total=' + d.total);
+    d.allocs.forEach(function(a) {
+        params.push('alloc_' + a.sid + '=' + a.val);
+    });
+    return '/group/{{ group.id }}?' + params.join('&');
+}
+
+// 应用调整：仅通过 URL 参数传递，不保存
+function applyAllocation() { window.location.href = buildUrl(currentStartYear, currentMode, currentTab !== 'performance' ? currentTab : null); }
+function applyWithYear(yr) { currentStartYear = yr; window.location.href = buildUrl(yr, currentMode, currentTab !== 'performance' ? currentTab : null); }
+function switchMode(m) { currentMode = m; window.location.href = buildUrl(currentStartYear, m, currentTab !== 'performance' ? currentTab : null); }
+
+// 保存配比到服务器（显式确认）
+function saveAllocation() {
+    var btn = document.getElementById('saveBtn');
+    btn.disabled = true;
+    btn.textContent = '保存中…';
+
+    var d = getInputs();
+    var allocObj = {};
+    d.allocs.forEach(function(a) { allocObj[a.sid] = a.val; });
+
+    fetch('/group/{{ group.id }}/save_alloc', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ allocations: allocObj, total_capital: d.total })
+    }).then(function(resp) {
+        if (resp.ok) {
+            btn.textContent = '✓ 已保存';
+            btn.classList.add('saved');
+            // 更新 original 标记，让高亮消失
+            origTotal = d.total;
+            d.allocs.forEach(function(a) { a.el.dataset.original = a.val; a.orig = a.val; });
+            onAllocChanged();
+            setTimeout(function() {
+                btn.textContent = '💾 保存';
+                btn.classList.remove('saved');
+                btn.disabled = false;
+            }, 2000);
+        } else {
+            btn.textContent = '保存失败';
+            btn.disabled = false;
+            setTimeout(function() { btn.textContent = '💾 保存'; }, 2000);
+        }
+    }).catch(function() {
+        btn.textContent = '保存失败';
+        btn.disabled = false;
+        setTimeout(function() { btn.textContent = '💾 保存'; }, 2000);
+    });
+}
+
+// 恢复默认：清除服务器保存，回到原始值
+function resetAllocation() {
+    fetch('/group/{{ group.id }}/save_alloc', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ allocations: {}, total_capital: null })
+    }).then(function() {
+        var p = currentStartYear ? '?start_year=' + currentStartYear + '&mode=' + currentMode : '';
+        window.location.href = '/group/{{ group.id }}' + p;
+    }).catch(function() {
+        var p = currentStartYear ? '?start_year=' + currentStartYear + '&mode=' + currentMode : '';
+        window.location.href = '/group/{{ group.id }}' + p;
+    });
+}
+
+// ==================== 方案管理 ====================
+
+function savePlan() {
+    var nameInput = document.getElementById('planNameInput');
+    var name = nameInput.value.trim();
+    if (!name) { nameInput.focus(); nameInput.style.borderColor = '#f87171'; return; }
+    nameInput.style.borderColor = '';
+
+    var d = getInputs();
+    var allocObj = {};
+    d.allocs.forEach(function(a) { allocObj[a.sid] = a.val; });
+
+    fetch('/group/{{ group.id }}/plan/save', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ name: name, allocations: allocObj, total_capital: d.total })
+    }).then(function(r) { return r.json(); }).then(function(data) {
+        if (data.ok) {
+            nameInput.value = '';
+            window.location.reload();
+        } else {
+            alert(data.msg || '保存失败');
+        }
+    }).catch(function() { alert('保存失败'); });
+}
+
+/* ---------- 方案重命名 ---------- */
+var _renameTimer = null;
+var _loadTimer = null;
+function delayLoadPlan(event, planId) {
+    // 单击延迟，如果 250ms 内触发双击则取消加载
+    clearTimeout(_loadTimer);
+    _loadTimer = setTimeout(function() {
+        // 如果 span 内已被替换为 input（正在重命名），不执行加载
+        var span = event.target;
+        if (span.querySelector && span.querySelector('input')) return;
+        loadPlan(planId);
+    }, 250);
+}
+function startRenamePlan(event, planId, spanEl) {
+    // 双击触发：阻止默认选中文本和单击加载
+    event.preventDefault();
+    event.stopPropagation();
+    clearTimeout(_renameTimer);
+    clearTimeout(_loadTimer);
+    _doRename(planId, spanEl);
+}
+function startRenamePlanBtn(planId) {
+    var li = document.querySelector('.plan-item[data-plan-id="' + planId + '"]');
+    if (!li) return;
+    var spanEl = li.querySelector('.plan-name');
+    if (!spanEl) return;
+    _doRename(planId, spanEl);
+}
+function _doRename(planId, spanEl) {
+    if (spanEl.querySelector('input')) return;          // 已经在编辑
+    var oldName = spanEl.textContent.trim();
+    var inp = document.createElement('input');
+    inp.type = 'text';
+    inp.value = oldName;
+    inp.maxLength = 30;
+    inp.className = 'plan-rename-input';
+    inp.style.cssText = 'width:100%; font-size:0.78rem; padding:1px 4px; border:1px solid var(--primary); border-radius:4px; background:var(--bg-card); color:var(--text-heading); outline:none;';
+    spanEl.textContent = '';
+    spanEl.appendChild(inp);
+    inp.focus();
+    inp.select();
+
+    function commit() {
+        var newName = inp.value.trim();
+        if (!newName || newName === oldName) {
+            spanEl.textContent = oldName;              // 恢复
+            return;
+        }
+        fetch('/group/{{ group.id }}/plan/' + planId + '/rename', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ name: newName })
+        }).then(function(r) { return r.json(); }).then(function(data) {
+            if (data.ok) {
+                spanEl.textContent = newName;
+            } else {
+                spanEl.textContent = oldName;
+                alert(data.msg || '重命名失败');
+            }
+        }).catch(function() { spanEl.textContent = oldName; });
+    }
+
+    inp.addEventListener('blur', commit);
+    inp.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') { e.preventDefault(); inp.blur(); }
+        if (e.key === 'Escape') { inp.value = oldName; inp.blur(); }
+    });
+    // 防止点击 input 触发 loadPlan
+    inp.addEventListener('click', function(e) { e.stopPropagation(); });
+}
+
+function loadPlan(planId) {
+    fetch('/group/{{ group.id }}/plan/' + planId + '/load', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'}
+    }).then(function(r) { return r.json(); }).then(function(data) {
+        if (data.ok && data.plan) {
+            var plan = data.plan;
+            document.getElementById('totalCapitalInput').value = Math.round(plan.total_capital);
+            document.querySelectorAll('.strategy-alloc').forEach(function(el) {
+                var sid = el.dataset.sid;
+                if (plan.allocations[sid] !== undefined) {
+                    el.value = Math.round(plan.allocations[sid]);
+                }
+            });
+            onAllocChanged();
+            // 自动应用
+            applyAllocation();
+        }
+    }).catch(function() { alert('加载失败'); });
+}
+
+function toggleFinal(planId) {
+    fetch('/group/{{ group.id }}/plan/' + planId + '/set_final', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'}
+    }).then(function(r) { return r.json(); }).then(function(data) {
+        if (data.ok) window.location.reload();
+    }).catch(function() { alert('操作失败'); });
+}
+
+function deletePlan(planId, planName) {
+    if (!confirm('确定删除方案「' + planName + '」？')) return;
+    fetch('/group/{{ group.id }}/plan/' + planId + '/delete', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'}
+    }).then(function(r) { return r.json(); }).then(function(data) {
+        if (data.ok) window.location.reload();
+    }).catch(function() { alert('删除失败'); });
+}
+
+// ==================== 方案对比 ====================
+
+function openCompare() {
+    document.getElementById('compareOverlay').classList.add('active');
+    document.getElementById('compareTable').innerHTML = '';
+}
+
+function closeCompare() {
+    document.getElementById('compareOverlay').classList.remove('active');
+}
+document.getElementById('compareOverlay').addEventListener('click', function(e) {
+    if (e.target === this) closeCompare();
+});
+
+function runCompare() {
+    var checks = document.querySelectorAll('#compareSelectRow input[type=checkbox]:checked');
+    var ids = [];
+    checks.forEach(function(c) { ids.push(parseInt(c.value)); });
+    if (ids.length < 2) { alert('至少选择两个方案'); return; }
+
+    var loading = document.getElementById('compareLoading');
+    var tableDiv = document.getElementById('compareTable');
+    loading.style.display = '';
+    tableDiv.innerHTML = '';
+
+    fetch('/group/{{ group.id }}/plan/compare', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ plan_ids: ids, start_year: currentStartYear, mode: currentMode })
+    }).then(function(r) { return r.json(); }).then(function(data) {
+        loading.style.display = 'none';
+        if (!data.ok) { tableDiv.innerHTML = '<div class="compare-loading">' + (data.msg || '对比失败') + '</div>'; return; }
+        renderCompareTable(data.results, data.start_year, data);
+    }).catch(function() {
+        loading.style.display = 'none';
+        tableDiv.innerHTML = '<div class="compare-loading">请求失败</div>';
+    });
+}
+
+function renderCompareTable(results, startYear, data) {
+    if (!results || results.length < 2) return;
+
+    var metrics = [
+        { key: 'total_capital', label: '总资金', fmt: function(v){ return v.toLocaleString(); }, higher: null },
+        { key: 'total_pnl', label: '总收益', fmt: function(v){ return (v>=0?'+':'') + v.toFixed(2); }, higher: true },
+        { key: 'total_return_pct', label: '收益率', fmt: function(v){ return (v>=0?'+':'') + v.toFixed(2) + '%'; }, higher: true },
+        { key: 'max_drawdown_pct', label: '最大回撤', fmt: function(v){ return v.toFixed(2) + '%'; }, higher: false },
+        { key: 'win_rate', label: '胜率', fmt: function(v){ return v.toFixed(2) + '%'; }, higher: true },
+        { key: 'profit_loss_ratio', label: '盈亏比', fmt: function(v){ return v.toFixed(2); }, higher: true },
+        { key: 'expected_value', label: '期望值', fmt: function(v){ return (v>=0?'+':'') + v.toFixed(4) + '%'; }, higher: true },
+        { key: 'sortino_ratio', label: 'Sortino', fmt: function(v){ return v.toFixed(2); }, higher: true },
+        { key: 'sharpe_ratio', label: 'Sharpe', fmt: function(v){ return v.toFixed(2); }, higher: true },
+        { key: 'flat_ratio', label: '空仓率', fmt: function(v){ return v.toFixed(2) + '%'; }, higher: false },
+        { key: 'capital_utilization', label: '资金利用率', fmt: function(v){ return v.toFixed(2) + '%'; }, higher: true },
+        { key: 'decision_count', label: '决策数', fmt: function(v){ return v; }, higher: null },
+        { key: 'final_equity', label: '最终资产', fmt: function(v){ return v.toLocaleString(); }, higher: true },
+    ];
+
+    var html = '<div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:6px;">' + (data.mode_label || ('从 ' + startYear + ' 年起')) + '</div>';
+    html += '<table class="compare-table"><thead><tr><th>指标</th>';
+    results.forEach(function(r) { html += '<th>' + r.plan_name + '</th>'; });
+    html += '</tr></thead><tbody>';
+
+    metrics.forEach(function(m) {
+        html += '<tr><td>' + m.label + '</td>';
+        // 找最优值
+        var vals = results.map(function(r) { return r[m.key] !== undefined ? r[m.key] : null; });
+        var bestIdx = -1;
+        if (m.higher !== null) {
+            var best = null;
+            vals.forEach(function(v, i) {
+                if (v === null) return;
+                if (best === null || (m.higher ? v > best : v < best)) { best = v; bestIdx = i; }
+            });
+        }
+        results.forEach(function(r, i) {
+            var v = r[m.key];
+            var cls = (i === bestIdx) ? ' class="best"' : '';
+            html += '<td' + cls + '>' + (v !== undefined ? m.fmt(v) : '-') + '</td>';
+        });
+        html += '</tr>';
+    });
+
+    // 各策略收益对比
+    if (results[0].per_strategy && results[0].per_strategy.length > 0) {
+        html += '<tr><td colspan="' + (results.length + 1) + '" style="font-weight:600; padding-top:10px; border-top:2px solid var(--border);">各策略收益</td></tr>';
+        results[0].per_strategy.forEach(function(s, si) {
+            html += '<tr><td style="padding-left:12px;">' + s.name + '</td>';
+            results.forEach(function(r, ri) {
+                var ps = r.per_strategy[si];
+                var pnl = ps ? ps.total_pnl : 0;
+                var pct = ps ? ps.total_return_pct : 0;
+                var cap = ps ? ps.initial_capital : 0;
+                html += '<td>' + (pnl>=0?'+':'') + pnl.toFixed(0) + ' (' + (pct>=0?'+':'') + pct.toFixed(1) + '%) <span style="color:var(--text-muted); font-size:0.7rem;">[' + cap + 'U]</span></td>';
+            });
+            html += '</tr>';
+        });
+    }
+
+    html += '</tbody></table>';
+    document.getElementById('compareTable').innerHTML = html;
+}
+
+// ==================== ECharts 公共变量 ====================
+var _isDark = (document.documentElement.getAttribute('data-theme') || 'dark') === 'dark';
+var C = _isDark
+    ? { accent:'#4f8ce5', loss:'#f87171', grid:'#1e2530', text:'#6b7280' }
+    : { accent:'#3b74cf', loss:'#dc2626', grid:'#e5e7eb', text:'#6b7280' };
+var baseOpt = {
+    backgroundColor:'transparent',
+    textStyle:{color:C.text, fontFamily:'-apple-system, PingFang SC, sans-serif'},
+    grid:{left:55, right:12, top:12, bottom:36},
+    tooltip:{
+        backgroundColor: _isDark ? '#222831' : '#ffffff',
+        borderColor: _isDark ? '#333b44' : '#e2e5ea',
+        textStyle:{color: _isDark ? '#d1d5db' : '#374151', fontSize:11}
+    },
+};
+
+// ==================== 性能 Tab ECharts ====================
+{% if group_metrics and group_metrics.combined_curve %}
+(function(){
+    var data = {{ group_metrics.combined_curve | tojson }};
+    if(!data||data.length<1)return;
+    var t=[],v=[];
+    for(var i=0;i<data.length;i++){t.push(data[i].time);v.push(data[i].equity);}
+    var c=echarts.init(document.getElementById('equityChart'));
+    c.setOption(Object.assign({},baseOpt,{
+        xAxis:{type:'category',data:t,axisLine:{lineStyle:{color:C.grid}},axisLabel:{color:C.text,fontSize:9,rotate:30},boundaryGap:false},
+        yAxis:{type:'value',axisLine:{show:false},splitLine:{lineStyle:{color:C.grid}},axisLabel:{color:C.text,fontSize:9}},
+        tooltip:Object.assign({},baseOpt.tooltip,{trigger:'axis',formatter:function(p){return p[0].axisValue+'<br/>'+p[0].value.toFixed(2)+' USDT';}}),
+        dataZoom:[{type:'slider',height:16,bottom:2,borderColor:C.grid,fillerColor:'rgba(79,140,229,0.15)',handleStyle:{color:C.accent}}],
+        series:[{type:'line',data:v,smooth:true,symbol:'none',lineStyle:{color:C.accent,width:1.5},areaStyle:{color:'rgba(79,140,229,0.08)'}}]
+    }));
+    window.addEventListener('resize',function(){c.resize();});
+})();
+
+(function(){
+    var data = {{ group_metrics.drawdown_curve | tojson }};
+    if(!data||data.length<1)return;
+    var t=[],v=[];
+    for(var i=0;i<data.length;i++){t.push(data[i].time);v.push(data[i].drawdown);}
+    var c=echarts.init(document.getElementById('drawdownChart'));
+    c.setOption(Object.assign({},baseOpt,{
+        xAxis:{type:'category',data:t,axisLine:{lineStyle:{color:C.grid}},axisLabel:{color:C.text,fontSize:9,rotate:30},boundaryGap:false},
+        yAxis:{type:'value',axisLine:{show:false},splitLine:{lineStyle:{color:C.grid}},axisLabel:{color:C.text,fontSize:9,formatter:'{value}%'},max:0},
+        tooltip:Object.assign({},baseOpt.tooltip,{trigger:'axis',formatter:function(p){return p[0].axisValue+'<br/>回撤: '+p[0].value.toFixed(2)+'%';}}),
+        dataZoom:[{type:'slider',height:16,bottom:2,borderColor:C.grid,fillerColor:'rgba(79,140,229,0.15)',handleStyle:{color:C.accent}}],
+        series:[{type:'line',data:v,smooth:true,symbol:'none',lineStyle:{color:C.loss,width:1.2},areaStyle:{color:'rgba(248,113,113,0.1)'}}]
+    }));
+    window.addEventListener('resize',function(){c.resize();});
+})();
+{% endif %}
+
+// ==================== 组合画像雷达图 ====================
+{% if group_composite_scores %}
+(function(){
+    var el = document.getElementById('groupRadarChart');
+    if (!el) return;
+    var scores = {{ group_composite_scores | tojson }};
+    if (!scores || !scores.score_list) return;
+
+    var labels = scores.score_list.map(function(s){ return s.label; });
+    var values = scores.score_list.map(function(s){ return s.score; });
+
+    var _dk = (typeof _isDark !== 'undefined') ? _isDark : (document.documentElement.getAttribute('data-theme') || 'dark') === 'dark';
+    var _accent = _dk ? '#4f8ce5' : '#3b74cf';
+    var chart = echarts.init(el);
+    var _rLine = _dk ? '#2a3040' : '#d1d5db';
+    var _rArea = _dk
+        ? ['rgba(79,140,229,0.02)', 'rgba(79,140,229,0.04)']
+        : ['#f9fafb','#f3f4f6','#e5e7eb','#d1d5db'];
+    chart.setOption({
+        backgroundColor: 'transparent',
+        radar: {
+            indicator: labels.map(function(l){ return {name: l, max: 100}; }),
+            shape: 'polygon',
+            radius: '68%',
+            center: ['50%', '52%'],
+            axisName: {color: '#9ca3af', fontSize: 10},
+            splitLine: {lineStyle: {color: _rLine}},
+            splitArea: {areaStyle: {color: _rArea}},
+            axisLine: {lineStyle: {color: _rLine}},
+        },
+        series: [{
+            type: 'radar',
+            data: [{
+                value: values,
+                name: '组合评分',
+                lineStyle: {color: _accent, width: 2},
+                areaStyle: {color: 'rgba(79,140,229,0.2)'},
+                itemStyle: {color: _accent},
+            }]
+        }]
+    });
+    window.addEventListener('resize', function(){ chart.resize(); });
+})();
+{% endif %}
+
+// ==================== 组合调仓逻辑 ====================
+
+var _groupId = {{ group.id }};
+
+function _fmtMoney(v) {
+    if (v == null) return '-';
+    return v.toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+}
+
+function _fmtPct(v) {
+    if (v == null) return '-';
+    return v.toFixed(1) + '%';
+}
+
+function _stateColor(state) {
+    if (state === '致命') return '#ef4444';
+    if (state === '极佳') return '#22c55e';
+    if (state === '一般') return 'var(--text-muted)';
+    return 'var(--text-muted)';
+}
+
+function _stateLabel(state, hasLens) {
+    if (!hasLens) return '<span style="color:var(--text-muted)">--</span>';
+    if (!state) return '<span style="color:var(--text-muted)">--</span>';
+    return '<span style="color:' + _stateColor(state) + '; font-weight:600;">' + state + '</span>';
+}
+
+function _deltaHtml(val) {
+    if (val == null || val === 0) return '<span style="color:var(--text-muted)">-</span>';
+    var color = val > 0 ? '#22c55e' : '#ef4444';
+    var prefix = val > 0 ? '+' : '';
+    return '<span style="color:' + color + '; font-weight:500;">' + prefix + _fmtMoney(val) + '</span>';
+}
+
+
+// ---- 主题切换：刷新页面 ----
+window.addEventListener('themeChanged', function() {
+    var scrollY = window.scrollY;
+    sessionStorage.setItem('_scroll', scrollY);
+    location.reload();
+});
+(function() {
+    var s = sessionStorage.getItem('_scroll');
+    if (s) { sessionStorage.removeItem('_scroll'); window.scrollTo(0, parseInt(s)); }
+})();
+
+// ---- 导出策略组配置（供影子系统导入） ----
+function exportGroupConfig(groupId) {
+    fetch('/api/group/' + groupId + '/export-config')
+        .then(r => r.json())
+        .then(data => {
+            if (data.error) { alert('导出失败：' + data.error); return; }
+            var text = JSON.stringify(data, null, 2);
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('策略组配置已复制到剪贴板');
+            }).catch(() => {
+                // clipboard API 失败时用 prompt 兜底
+                prompt('请手动复制以下内容：', text);
+            });
+        })
+        .catch(e => alert('导出失败：' + e.message));
+}
+function showToast(msg) {
+    var el = document.createElement('div');
+    el.textContent = msg;
+    el.style.cssText = 'position:fixed;top:72px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;padding:8px 20px;border-radius:var(--radius);font-size:0.82rem;z-index:9999;opacity:0;transition:opacity 0.3s;';
+    document.body.appendChild(el);
+    requestAnimationFrame(() => { el.style.opacity = '1'; });
+    setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2000);
+}
+</script>
+{% endblock %}

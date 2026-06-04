@@ -1,0 +1,548 @@
+{% extends "base.html" %}
+{% block title %}{% if strategy %}{{ strategy.name }} 深度解读{% else %}{{ doc_title }}{% endif %}{% endblock %}
+
+{% block head %}
+<style>
+.doc-container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 32px 24px 64px;
+}
+.doc-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+}
+.doc-header .back-link {
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 0.85rem;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    transition: all 0.15s;
+}
+.doc-header .back-link:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+.doc-header h1 {
+    font-size: 1.3rem;
+    font-weight: 600;
+    margin: 0;
+    color: var(--text-primary);
+}
+
+/* ── Tab 栏 ── */
+.doc-tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 24px;
+}
+.doc-tab {
+    padding: 10px 20px;
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    transition: all 0.15s;
+    user-select: none;
+}
+.doc-tab:hover {
+    color: var(--text-primary);
+    background: var(--bg-hover);
+}
+.doc-tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    font-weight: 600;
+}
+.doc-tab-panel {
+    display: none;
+}
+.doc-tab-panel.active {
+    display: block;
+}
+
+/* ── Markdown 渲染 ── */
+.doc-body {
+    color: var(--text-primary);
+    line-height: 1.8;
+    font-size: 0.92rem;
+}
+.doc-body h1 { font-size: 1.5rem; margin: 32px 0 16px; font-weight: 700; border-bottom: 2px solid var(--border); padding-bottom: 8px; }
+.doc-body h2 { font-size: 1.2rem; margin: 28px 0 12px; font-weight: 600; color: var(--text-primary); }
+.doc-body h3 { font-size: 1.05rem; margin: 20px 0 8px; font-weight: 600; color: var(--text-secondary); }
+.doc-body p { margin: 8px 0; }
+.doc-body ul, .doc-body ol { padding-left: 24px; margin: 8px 0; }
+.doc-body li { margin: 4px 0; }
+.doc-body strong { color: var(--text-primary); font-weight: 600; }
+.doc-body code {
+    background: var(--bg-hover);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.85em;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+}
+.doc-body pre {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    overflow-x: auto;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    margin: 12px 0;
+}
+.doc-body pre code {
+    background: none;
+    padding: 0;
+}
+.doc-body table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 0.85rem;
+}
+.doc-body table th {
+    background: var(--bg-hover);
+    padding: 8px 12px;
+    text-align: left;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    white-space: nowrap;
+}
+.doc-body table td {
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    vertical-align: top;
+}
+.doc-body table tr:hover td {
+    background: var(--bg-hover);
+}
+.doc-body blockquote {
+    border-left: 3px solid var(--accent, #6366f1);
+    padding: 8px 16px;
+    margin: 12px 0;
+    color: var(--text-secondary);
+    background: var(--bg-hover);
+    border-radius: 0 6px 6px 0;
+}
+.doc-body hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 24px 0;
+}
+
+/* ── 占位提示 ── */
+.doc-empty {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+/* ── 源代码区域 ── */
+.source-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+.source-toolbar .toolbar-title {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+.source-toolbar .toolbar-actions {
+    display: flex;
+    gap: 8px;
+}
+.source-view {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    overflow-x: auto;
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-all;
+    color: var(--text-primary);
+    min-height: 200px;
+    max-height: 70vh;
+    overflow-y: auto;
+}
+.source-edit-area {
+    width: 100%;
+    min-height: 400px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    color: var(--text-primary);
+    resize: vertical;
+    tab-size: 4;
+}
+.source-edit-area:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-dim);
+}
+
+/* ── 按钮样式 ── */
+.btn-sm-action {
+    padding: 5px 14px;
+    font-size: 0.78rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-hover);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-weight: 500;
+}
+.btn-sm-action:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+.btn-sm-action.primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+}
+.btn-sm-action.primary:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+}
+
+/* ── Toast 提示 ── */
+.save-toast {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    z-index: 9999;
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: all 0.3s;
+    pointer-events: none;
+}
+.save-toast.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+.save-toast.success {
+    background: #16a34a;
+    color: #fff;
+}
+.save-toast.error {
+    background: #dc2626;
+    color: #fff;
+}
+
+/* ── 策略档案 ── */
+.archive-section {
+    margin-bottom:16px; border:1px solid var(--border); border-radius:8px; overflow:hidden;
+}
+.archive-section.collapsed .archive-section-body { display:none; }
+.archive-section.collapsed .archive-toggle { transform:rotate(-90deg); }
+.archive-section-header {
+    display:flex; align-items:center; gap:8px; padding:12px 16px;
+    background:var(--bg-hover); cursor:pointer; user-select:none;
+}
+.archive-section-icon { font-size:1rem; }
+.archive-section-title { font-size:0.9rem; font-weight:600; color:var(--text-heading); }
+.archive-toggle {
+    margin-left:auto; font-size:0.7rem; color:var(--text-muted);
+    transition:transform 0.2s;
+}
+.archive-section-body { padding:12px 16px; }
+.archive-subsection { margin-top:12px; }
+.archive-subsection-title {
+    font-size:0.82rem; font-weight:600; color:var(--text-secondary);
+    margin-bottom:6px; padding-bottom:4px; border-bottom:1px solid var(--border);
+}
+.archive-content { font-size:0.88rem; line-height:1.7; }
+.archive-items {
+    padding-left:20px; font-size:0.85rem; color:var(--text-body);
+    margin:6px 0;
+}
+.archive-items li { margin:4px 0; }
+/* 层标注 */
+.archive-layer-tag {
+    display:inline-block; padding:1px 6px; border-radius:3px;
+    font-size:0.6rem; font-weight:500; margin-left:6px; vertical-align:middle;
+}
+.archive-layer-tag.fact_code { background:rgba(59,130,246,0.1); color:#3b82f6; }
+.archive-layer-tag.fact_data { background:rgba(34,197,94,0.1); color:#16a34a; }
+.archive-layer-tag.opinion { background:rgba(168,85,247,0.1); color:#8b5cf6; }
+/* 格尔曼断言特殊样式 */
+.archive-section.assertion .archive-section-body {
+    font-size:1.05rem; line-height:1.8; color:var(--text-heading); font-weight:500;
+    padding:16px 20px; background:rgba(168,85,247,0.04); border-left:3px solid #8b5cf6;
+    border-radius:0 6px 6px 0;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="doc-container">
+    <div class="doc-header">
+        {% if strategy %}
+        <a href="{{ url_for('strategy.strategy_detail', strategy_id=strategy.id) }}" class="back-link">← 返回策略</a>
+        <h1>{{ strategy.name }} {{ strategy.version }} 深度解读</h1>
+        {% else %}
+        <a href="{{ url_for('index') }}" class="back-link">← 返回首页</a>
+        <h1>{{ doc_title }}</h1>
+        {% endif %}
+    </div>
+
+    <!-- Tab 栏 -->
+    <div class="doc-tabs">
+        {% if archive %}<div class="doc-tab active" data-tab="archive">策略档案</div>{% endif %}
+        <div class="doc-tab {% if not archive %}active{% endif %}" data-tab="interpret">策略解读</div>
+        <div class="doc-tab" data-tab="source">策略源代码</div>
+    </div>
+
+    <!-- Tab: 策略档案（结构化 JSON 渲染） -->
+    {% if archive %}
+    <div class="doc-tab-panel active" id="tab-archive">
+        {% if archive.updated_at %}
+        <div style="font-size:0.72rem;color:var(--text-muted);text-align:right;margin-bottom:12px;">
+            更新时间: {{ archive.updated_at }} · 作者: {{ archive.author or '—' }}
+        </div>
+        {% endif %}
+
+        {% for section in archive.sections %}
+        <div class="archive-section {{ section.id }}" id="archive-{{ section.id }}">
+            <div class="archive-section-header" onclick="this.parentElement.classList.toggle('collapsed')">
+                <span class="archive-section-icon">{{ section.icon or '' }}</span>
+                <span class="archive-section-title">{{ section.title }}</span>
+                {% if section.layer %}
+                <span class="archive-layer-tag {{ section.layer }}">{% if section.layer == 'fact_code' %}源码{% elif section.layer == 'fact_data' %}数据{% elif section.layer == 'opinion' %}观点{% endif %}</span>
+                {% endif %}
+                {% if section.risk_level %}
+                <span class="ra-risk-badge {{ section.risk_level }}">{{ section.risk_level | upper }}</span>
+                {% endif %}
+                {% if section.overall_rating %}
+                <span style="margin-left:auto;font-size:0.78rem;font-weight:600;color:var(--text-heading);">{{ section.overall_rating }}</span>
+                {% endif %}
+                <span class="archive-toggle">▼</span>
+            </div>
+            <div class="archive-section-body">
+                {% if section.content %}
+                <div class="doc-body archive-content" data-md="{{ section.content | e }}"></div>
+                {% endif %}
+
+                {% if section.subsections %}
+                {% for sub in section.subsections %}
+                {% set sub_items = sub.get('items', []) if sub.get is defined else [] %}
+                {% if sub.content or sub_items %}
+                <div class="archive-subsection">
+                    <div class="archive-subsection-title">{{ sub.title }}{% if sub.layer %}<span class="archive-layer-tag {{ sub.layer }}">{% if sub.layer == 'fact_code' %}源码{% elif sub.layer == 'fact_data' %}数据{% elif sub.layer == 'opinion' %}观点{% endif %}</span>{% endif %}</div>
+                    {% if sub.content %}
+                    <div class="doc-body archive-content" data-md="{{ sub.content | e }}"></div>
+                    {% endif %}
+                    {% if sub_items %}
+                    <ul class="archive-items">
+                        {% for item in sub_items %}
+                        <li>{{ item }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                </div>
+                {% endif %}
+                {% endfor %}
+                {% endif %}
+
+                {% set sec_items = section.get('items', []) if section.get is defined else [] %}
+                {% if sec_items %}
+                <ul class="archive-items">
+                    {% for item in sec_items %}
+                    <li>{{ item }}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+
+                {% if not section.content and not section.subsections and not sec_items %}
+                <div style="font-size:0.82rem;color:var(--text-muted);font-style:italic;">待填充</div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+
+        {% if not archive.sections or not archive.updated_at %}
+        <div class="doc-empty">
+            <p>策略档案已创建，等待格尔曼完成策略解读后填充内容</p>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Tab: 策略解读（MD 文档，归档参考） -->
+    <div class="doc-tab-panel {% if not archive %}active{% endif %}" id="tab-interpret">
+        {% if md_content %}
+        <div class="doc-body" id="docBody"></div>
+        {% else %}
+        <div class="doc-empty">
+            <p>该策略暂无解读文档</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Tab: 策略源代码 -->
+    <div class="doc-tab-panel" id="tab-source">
+        <div class="source-toolbar">
+            <span class="toolbar-title">Pine Script / 策略源代码</span>
+            {% if not source_code_local_only %}
+            <div class="toolbar-actions" id="sourceActions">
+                <button class="btn-sm-action" id="btnEditSource" onclick="enterEditMode()">编辑</button>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- 查看模式 -->
+        <div id="sourceViewMode">
+            <div id="sourceDisplay" class="source-view" style="display:none;"></div>
+            {% if source_code_local_only %}
+            <div class="doc-empty">
+                <p style="color:var(--text-muted);">源码仅在本地查看</p>
+                <p style="font-size:0.82rem;margin-top:4px;opacity:0.7;">策略源代码未同步到云端，请在本地灰雾平台查看</p>
+            </div>
+            {% else %}
+            <div id="sourceEmpty" class="doc-empty" style="display:none;">
+                <p>尚未保存策略源代码</p>
+                <p style="font-size:0.82rem;margin-top:4px;opacity:0.7;">点击「编辑」按钮，粘贴策略的 Pine Script 或其他源代码</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- 编辑模式（仅源码存在时可用）-->
+        {% if not source_code_local_only %}
+        <div id="sourceEditMode" style="display:none;">
+            <textarea id="sourceEditor" class="source-edit-area" placeholder="在此粘贴策略源代码（Pine Script 或其他语言）..."></textarea>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+                <button class="btn-sm-action" onclick="cancelEdit()">取消</button>
+                <button class="btn-sm-action primary" onclick="saveSourceCode()">保存</button>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Toast -->
+<div class="save-toast" id="saveToast"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js"></script>
+<script>
+(function(){
+    // ── Markdown 渲染 ──
+    {% if md_content %}
+    var raw = {{ md_content | tojson }};
+    var html = marked.parse(raw);
+    document.getElementById('docBody').innerHTML = html;
+    {% endif %}
+
+    // ── 策略档案 Markdown 字段渲染 ──
+    document.querySelectorAll('.archive-content[data-md]').forEach(function(el) {
+        var md = el.getAttribute('data-md');
+        if (md) el.innerHTML = marked.parse(md);
+    });
+
+    // ── Tab 切换 ──
+    var tabs = document.querySelectorAll('.doc-tab');
+    var panels = document.querySelectorAll('.doc-tab-panel');
+    tabs.forEach(function(tab) {
+        tab.addEventListener('click', function() {
+            var target = this.getAttribute('data-tab');
+            tabs.forEach(function(t) { t.classList.remove('active'); });
+            panels.forEach(function(p) { p.classList.remove('active'); });
+            this.classList.add('active');
+            document.getElementById('tab-' + target).classList.add('active');
+        });
+    });
+
+    // ── 源代码管理 ──
+    var strategyId = {{ strategy.id if strategy else 'null' }};
+    var currentSource = {{ source_code | tojson }};
+
+    // 初始化显示
+    updateSourceView();
+
+    window.enterEditMode = function() {
+        document.getElementById('sourceViewMode').style.display = 'none';
+        document.getElementById('sourceEditMode').style.display = 'block';
+        document.getElementById('btnEditSource').style.display = 'none';
+        var editor = document.getElementById('sourceEditor');
+        editor.value = currentSource;
+        editor.focus();
+    };
+
+    window.cancelEdit = function() {
+        document.getElementById('sourceEditMode').style.display = 'none';
+        document.getElementById('sourceViewMode').style.display = 'block';
+        document.getElementById('btnEditSource').style.display = '';
+    };
+
+    window.saveSourceCode = function() {
+        var code = document.getElementById('sourceEditor').value;
+        fetch('/api/strategy/' + strategyId + '/source-code', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ source_code: code })
+        })
+        .then(function(resp) { return resp.json(); })
+        .then(function(data) {
+            if (data.status === 'ok') {
+                currentSource = code;
+                updateSourceView();
+                cancelEdit();
+                showToast('源代码已保存', 'success');
+            } else {
+                showToast('保存失败: ' + (data.error || '未知错误'), 'error');
+            }
+        })
+        .catch(function(err) {
+            showToast('保存失败: ' + err.message, 'error');
+        });
+    };
+
+    function updateSourceView() {
+        var display = document.getElementById('sourceDisplay');
+        var empty = document.getElementById('sourceEmpty');
+        if (currentSource && currentSource.trim()) {
+            display.textContent = currentSource;
+            display.style.display = 'block';
+            empty.style.display = 'none';
+        } else {
+            display.style.display = 'none';
+            empty.style.display = 'block';
+        }
+    }
+
+    function showToast(msg, type) {
+        var toast = document.getElementById('saveToast');
+        toast.textContent = msg;
+        toast.className = 'save-toast ' + type + ' show';
+        setTimeout(function() {
+            toast.className = 'save-toast';
+        }, 2500);
+    }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,39 @@
+[
+  {
+    "formula_id": "f_2662c095",
+    "name": "值夜者D市场",
+    "color": "#6366f1",
+    "logic": "and",
+    "conditions": [
+      {
+        "indicator": "atr_pct",
+        "timeframe": "1H",
+        "operator": ">",
+        "value": 2.48
+      },
+      {
+        "indicator": "btc_correlation",
+        "timeframe": "1D",
+        "operator": ">=",
+        "value": 0.8
+      }
+    ],
+    "created_at": "2026-04-03 16:31:22",
+    "updated_at": "2026-04-03 16:36:51"
+  },
+  {
+    "formula_id": "f_1d1cb7b5",
+    "name": "值夜者A市场",
+    "color": "#6366f1",
+    "logic": "and",
+    "conditions": [
+      {
+        "indicator": "atr_pct",
+        "timeframe": "1H",
+        "operator": ">",
+        "value": 2.48
+      }
+    ],
+    "created_at": "2026-04-03 16:36:34"
+  }
+]

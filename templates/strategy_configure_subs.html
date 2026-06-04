@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}配置分析组 · {{ strategy.name }} {{ strategy.version }}{% endblock %}
+
+{% block content %}
+<div class="main-container">
+<div class="page-header">
+    <div>
+        <h1 class="page-title">配置子策略分析组</h1>
+        <p class="page-subtitle">{{ strategy.name }} {{ strategy.version }} — 系统检测到 {{ sub_names | length }} 个子策略，请为它们划分分析组</p>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="POST" style="max-width: 640px;">
+
+            <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 16px; line-height: 1.6;">
+                相同分析组的子策略共享决策树分析。逻辑不同的子策略应设不同的分析组。<br>
+                例如："横盘突破" 和 "底部反转" 分两组，"策略1" 和 "策略2" 同属 "多头趋势" 可归一组。
+            </div>
+
+            <div style="display: grid; grid-template-columns: 120px 1fr; gap: 10px; align-items: center;">
+                <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">子策略</span>
+                <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">分析组名称</span>
+                {% for sub in sub_names %}
+                <span style="font-size: 0.85rem; font-weight: 500;">{{ sub }}</span>
+                <input type="text" name="ag_{{ sub }}" class="form-control"
+                       style="font-size: 0.85rem; padding: 6px 10px;"
+                       placeholder="输入分析组名称">
+                {% endfor %}
+            </div>
+
+            <div style="padding-top: 16px; display: flex; gap: 8px;">
+                <button type="submit" class="btn btn-primary">保存配置</button>
+                <a href="{{ url_for('strategy.strategy_detail', strategy_id=strategy.id) }}"
+                   class="btn btn-ghost">跳过</a>
+            </div>
+
+        </form>
+    </div>
+</div>
+</div>
+{% endblock %}

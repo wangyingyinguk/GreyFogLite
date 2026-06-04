@@ -1,0 +1,86 @@
+{
+  "strategy_id": 10,
+  "strategy_name": "大富翁-现货",
+  "analysis_group": "趋势突破",
+  "analysis": {
+    "data_sufficiency": {
+      "sample_size_assessment": "71 笔趋势突破决策（与合约版相同底层逻辑）。避险树 streak 模式样本外 86.4%（优秀，test > train），big_loss 模式 45.5%（不可靠）。机会树正例仅 3 笔。Block 1 仅 4 个显著相关均未过 FDR。",
+      "high_confidence_conclusions": [
+        "D 状态 13 笔 0% 胜率——与合约版一致，跨执行方式验证了「趋势衰竭=死亡区域」",
+        "A 状态（ADX ≤ 15.73）均 PnL +34.76%，0 danger——与合约版 A 状态条件完全一致",
+        "streak 避险树样本外 86.4% 极优秀，核心特征 RSI.4H(0.574) + 价格vs EMA50%.4H(0.426)"
+      ],
+      "low_confidence_flags": [
+        "71 笔总样本偏小，各状态 11-35 笔，置信区间宽",
+        "big_loss 模式避险树 45.5%（不可靠），与合约版（81.8%）方向相反——两版对不同危险类型的预测力不同",
+        "A 状态 12 笔中 +34.76% 均 PnL 可能受极端交易拉升"
+      ]
+    },
+    "risk_assessment": {
+      "level": "medium",
+      "summary": "现货版与合约版共享相同的核心模式：D 状态 0% 胜率（趋势衰竭必亏），A 状态盘整后突破利润最高。streak 避险树 86.4% 可靠，但核心特征与合约版不同（RSI+EMA50% vs MACD+ADX 变化率）",
+      "details": [
+        "D 状态 13 笔全部亏损：RSI.4H ≤ 64.67 + 价格vs EMA50%.4H ≤ 0.94 = 价格低于短期均线且 RSI 偏低——趋势已经破坏",
+        "A 状态 12 笔，WR 41.7%，均 PnL +34.76%（总 +417.1%），0 danger。ADX ≤ 15.73 与合约版一致",
+        "streak 避险树 test 86.4%（优秀），但正例仅 7 笔——高准确率可能受小样本影响",
+        "合约版 vs 现货版的 D 状态条件不同（MACD+ADX vs RSI+EMA50），但结果一致（0% WR）——说明趋势衰竭有多种表征"
+      ]
+    },
+    "key_findings": [
+      {
+        "type": "concern",
+        "confidence": "high",
+        "description": "D 状态 0% 胜率——跨版本一致（合约 10 笔、现货 13 笔全亏），趋势衰竭环境下突破信号完全失效",
+        "evidence": "现货版 D 状态条件：RSI.4H ≤ 64.67 + 价格vs EMA50%.4H ≤ 0.94。13 笔全亏，均 PnL -2.45%，4 笔 danger。合约版 D 状态也是 0% WR（10 笔）但条件不同——同一结论的不同路径确认",
+        "recommendation": "与合约版结论一致：趋势衰竭环境是大富翁的死亡区域。现货版可关注 RSI.4H 和价格与 EMA50 的关系作为辅助判断"
+      },
+      {
+        "type": "opportunity",
+        "confidence": "medium",
+        "description": "A 状态跨版本一致：ADX ≤ 15.73 = 盘整后突破，均 PnL 合约 +27%/现货 +35%，0 danger",
+        "evidence": "现货 A 状态 12 笔, WR 41.7%, avg +34.76%, total +417.1%。合约 A 状态 16 笔, avg +27.06%, total +432.9%。两版 A 状态条件完全相同（ADX ≤ 15.73），说明这个阈值是跨版本稳定的",
+        "recommendation": "ADX 低位盘整时的突破是大富翁最高价值的交易场景。两版一致性增强了信心"
+      },
+      {
+        "type": "pattern",
+        "confidence": "medium",
+        "description": "合约 vs 现货避险树特征不同但 D 状态结果一致——趋势衰竭有多种表征，都指向同一结论",
+        "evidence": "合约避险树: MACD柱.1D + ADX变化率.1D（动量指标）。现货避险树: RSI.4H + EMA50%.4H（价格位置指标）。两组完全不同的技术指标，都成功识别了趋势衰竭环境",
+        "recommendation": "实盘中可以同时监控两组信号：MACD 动量衰退 OR RSI+EMA50 价格破位，任一触发即提高警觉"
+      }
+    ],
+    "environment_profile": {
+      "favorable": "A 状态（ADX ≤ 15.73）：与合约版完全一致。市场极度盘整→突破时蓄力最充分。现货版 +34.76% 均 PnL 甚至高于合约版 +27.06%",
+      "hostile": "D 状态（RSI.4H ≤ 64.67 + 价格低于 EMA50）：价格已跌破短期均线，趋势结构被破坏。与合约版 D 状态（MACD+ADX 动量衰退）不同特征但相同结论——0% 胜率",
+      "interpretation": "大富翁两版的环境画像高度一致：最佳=盘整后突破，最差=趋势衰竭中突破。差异在于避险特征——合约版看动量指标（MACD+ADX），现货版看价格位置（RSI+EMA50）。这种互补性有实战价值：两组信号可以交叉验证"
+    },
+    "cognition_check": {
+      "aligned": [
+        "Skill 记录「合约版为分析主体，现货版以对比视角补充」——两版对比确实增强了结论的可信度",
+        "D 状态 0% WR 与 Skill 记录的「连续止损（5 连败）」完全吻合"
+      ],
+      "contradicted": [],
+      "new_insight": [
+        "合约和现货版使用不同技术特征（MACD+ADX vs RSI+EMA50）但达到相同结论（D=0% WR）——这是一种自然的「特征独立性验证」，比单一版本的结论更可信",
+        "两版 big_loss 模式避险树表现相反：合约 81.8%（好）vs 现货 45.5%（差）。说明大亏事件在两种执行方式下的可预测性不同——合约的大亏更可预测（可能与杠杆清算有关）"
+      ]
+    },
+    "cross_validation_insight": "与合约版一样，Block 1 无 FDR 通过。但 Block 2 streak 避险树 86.4%（现货）和 big_loss 避险树 81.8%（合约）分别在各自版本中表现优秀——不同版本的不同避险模式各有一个可用",
+    "overall_assessment": "现货版确认了合约版的核心发现：D 状态=死亡区域（0% WR），A 状态=大赢家摇篮（ADX ≤ 15.73）。两版互为验证，增强了结论可信度。现货版的独特贡献是 streak 避险树 86.4%（RSI+EMA50 特征），可与合约版的 big_loss 避险树（MACD+ADX）互补使用",
+    "follow_up_hypotheses": [
+      {
+        "hypothesis": "合约版 big_loss 信号（MACD+ADX）和现货版 streak 信号（RSI+EMA50）是否可以合并使用——两组信号同时触发时 danger 浓度是否更高？",
+        "verification": "在两版数据中标注所有同时满足两组条件的交易，统计其 danger 率和胜率。如果双重确认的 danger 率 > 单一确认，可以建立「双信号预警」机制"
+      }
+    ]
+  },
+  "meta": {
+    "model": "gehrman-manual-v1",
+    "prompt_length": 0,
+    "response_length": 0,
+    "note": "格尔曼手工分析，基于四层递进框架",
+    "outcome_overrides": {},
+    "danger_mode": "big_loss"
+  },
+  "created_at": "2026-03-18 10:14:02"
+}

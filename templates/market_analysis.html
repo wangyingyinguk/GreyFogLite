@@ -1,0 +1,933 @@
+{% extends "base.html" %}
+{% block title %}宏观周期{% endblock %}
+
+{% block head %}
+<style>
+/* ====== 宏观周期页面文字增亮覆写（仅深色模式） ====== */
+[data-theme="dark"] main {
+    --text-muted:     #9ca3af;
+    --text-secondary: #c9cdd4;
+    --text-heading:   #f0f1f3;
+    --text-primary:   #e0e3e8;
+}
+
+/* ====== 页面布局 ====== */
+.ma-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px;
+    margin-bottom: 28px;
+}
+.ma-summary-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    text-align: center;
+}
+.ma-summary-value {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--text-heading);
+    margin-bottom: 4px;
+}
+.ma-summary-label {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    letter-spacing: 0.3px;
+}
+.ma-summary-desc {
+    font-size: 0.66rem;
+    color: var(--text-muted);
+    margin-top: 6px;
+    line-height: 1.5;
+    text-align: left;
+    padding: 0 2px;
+}
+
+/* ====== 年度概览 ====== */
+.ma-yearly-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+    margin-bottom: 32px;
+}
+.ma-yearly-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 22px;
+    cursor: pointer;
+    transition: var(--transition);
+    text-decoration: none;
+    color: inherit;
+    display: block;
+}
+.ma-yearly-card:hover {
+    border-color: var(--accent);
+    background: var(--bg-card-hover);
+    transform: translateY(-1px);
+}
+.ma-yearly-card.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+}
+.ma-yearly-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+.ma-yearly-year {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--text-heading);
+}
+.ma-yearly-return {
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+.ma-yearly-phases {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.ma-phase-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.72rem;
+    font-weight: 500;
+}
+.ma-yearly-price {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    margin-top: 8px;
+}
+
+/* ====== 年份筛选器 ====== */
+.ma-filter-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+    align-items: center;
+}
+.ma-filter-btn {
+    padding: 5px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: var(--transition);
+    text-decoration: none;
+    font-family: inherit;
+}
+.ma-filter-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+.ma-filter-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+}
+
+/* ====== 月度时间线 ====== */
+.ma-timeline {
+    position: relative;
+    padding-left: 0;
+}
+.ma-month-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px 24px;
+    margin-bottom: 14px;
+    transition: var(--transition);
+}
+.ma-month-card:hover {
+    border-color: var(--border-light);
+}
+.ma-month-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.ma-month-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.ma-month-date {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-heading);
+    min-width: 82px;
+}
+.ma-month-phase {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+.ma-month-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+.ma-month-price {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+.ma-month-change {
+    font-size: 1rem;
+    font-weight: 600;
+    min-width: 68px;
+    text-align: right;
+}
+.ma-month-summary {
+    font-size: 0.88rem;
+    color: var(--text-primary);
+    line-height: 1.6;
+    margin-bottom: 10px;
+}
+.ma-month-events {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.ma-event-tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-size: 0.74rem;
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid rgba(109, 158, 255, 0.15);
+}
+
+/* ====== 阶段统计条 ====== */
+.ma-phase-bar {
+    display: flex;
+    border-radius: 6px;
+    overflow: hidden;
+    height: 28px;
+    margin-bottom: 24px;
+}
+.ma-phase-bar-seg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #fff;
+    transition: var(--transition);
+    cursor: default;
+    position: relative;
+    min-width: 20px;
+}
+.ma-phase-bar-seg:hover {
+    filter: brightness(1.15);
+}
+
+/* ====== 图例 ====== */
+.ma-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 22px;
+}
+.ma-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.78rem;
+    color: var(--text-primary);
+}
+.ma-legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+}
+
+/* ====== Section titles ====== */
+.ma-section-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-heading);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.ma-section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+}
+
+/* ====== 价格走势小条 ====== */
+.ma-price-mini-bar {
+    height: 4px;
+    border-radius: 2px;
+    margin-top: 6px;
+    position: relative;
+    overflow: hidden;
+}
+.ma-price-mini-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.6s ease;
+}
+
+/* ====== 搜索 & 视图切换栏 ====== */
+.ma-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+}
+.ma-search-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.ma-search-field {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.ma-search-field label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-weight: 500;
+    white-space: nowrap;
+}
+.ma-search-input {
+    width: 72px;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-card);
+    color: var(--text-heading);
+    font-size: 0.84rem;
+    font-family: inherit;
+    outline: none;
+    transition: var(--transition);
+    text-align: center;
+}
+.ma-search-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(99,102,241,0.12);
+}
+.ma-search-input::placeholder { color: var(--text-muted); font-size: 0.78rem; }
+.ma-search-input.year-input { width: 80px; }
+.ma-search-input.month-input { width: 60px; }
+.ma-search-sep {
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    margin: 0 1px;
+    user-select: none;
+}
+.ma-search-clear-btn {
+    padding: 5px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-card);
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    cursor: pointer;
+    font-family: inherit;
+    transition: var(--transition);
+    white-space: nowrap;
+}
+.ma-search-clear-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.ma-view-toggle {
+    display: flex;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+.ma-view-btn {
+    padding: 6px 14px;
+    background: var(--bg-card);
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    cursor: pointer;
+    border: none;
+    font-family: inherit;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.ma-view-btn + .ma-view-btn { border-left: 1px solid var(--border); }
+.ma-view-btn:hover { color: var(--text-heading); }
+.ma-view-btn.active {
+    background: var(--accent);
+    color: #fff;
+}
+
+/* ====== 搜索匹配高亮 ====== */
+.ma-highlight {
+    animation: maHighlightFade 2s ease;
+    box-shadow: 0 0 0 2px var(--accent) !important;
+    border-color: var(--accent) !important;
+}
+@keyframes maHighlightFade {
+    0%   { box-shadow: 0 0 0 3px var(--accent); }
+    100% { box-shadow: 0 0 0 2px var(--accent); }
+}
+
+/* ====== 列表视图 ====== */
+.ma-list-view {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+.ma-list-view thead th {
+    position: sticky;
+    top: 0;
+    background: var(--bg-card);
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    z-index: 1;
+}
+.ma-list-view thead th:last-child { text-align: right; }
+.ma-list-view tbody tr {
+    transition: var(--transition);
+    cursor: default;
+}
+.ma-list-view tbody tr:hover {
+    background: var(--bg-card-hover, rgba(99,102,241,0.03));
+}
+.ma-list-view tbody td {
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    color: var(--text-primary);
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+}
+.ma-list-view tbody td:first-child {
+    font-weight: 600;
+    color: var(--text-heading);
+    white-space: nowrap;
+}
+.ma-list-view tbody td:last-child {
+    text-align: right;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* 列表视图的阶段标签 */
+.ma-list-phase {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* 列表视图价格列 */
+.ma-list-price {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+/* 列表视图摘要 —— 单行截断 */
+.ma-list-summary {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 360px;
+    line-height: 1.5;
+}
+
+/* 列表视图的事件标签容器 */
+.ma-list-events-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.ma-list-events-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.72rem;
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid rgba(109,158,255,0.15);
+    cursor: default;
+    white-space: nowrap;
+}
+
+/* 事件浮窗 */
+.ma-list-events-popup {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+    z-index: 100;
+    min-width: 180px;
+    max-width: 320px;
+}
+.ma-list-events-wrap:hover .ma-list-events-popup {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+.ma-list-events-popup::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 6px solid transparent;
+    border-top-color: var(--border);
+}
+
+/* 列表行高亮 */
+.ma-list-view tbody tr.ma-highlight {
+    box-shadow: none !important;
+    background: rgba(99,102,241,0.08);
+}
+.ma-list-view tbody tr.ma-highlight td {
+    border-bottom-color: var(--accent);
+}
+.ma-list-view tbody tr.ma-highlight td:first-child {
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* 无结果提示 */
+.ma-no-result {
+    display: none;
+    text-align: center;
+    padding: 32px 20px;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+}
+.ma-no-result.show { display: block; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="main-container">
+<div class="page-header">
+    <div>
+        <h1 class="page-title">宏观周期</h1>
+        <p class="page-subtitle">加密货币市场周期事件 · 月度状态回顾（{{ summary.date_range }}）</p>
+    </div>
+</div>
+
+<!-- ==================== 总览统计 ==================== -->
+<div class="ma-summary-grid">
+    <div class="ma-summary-card">
+        <div class="ma-summary-value">{{ summary.total_months }}</div>
+        <div class="ma-summary-label">覆盖月份数</div>
+        <div class="ma-summary-desc">2020年1月至2026年1月，共 {{ summary.total_months }} 个月的 BTC 大盘月度数据</div>
+    </div>
+    <div class="ma-summary-card">
+        <div class="ma-summary-value" style="color:var(--profit);">{{ summary.phase_counts.get('bull', 0) + summary.phase_counts.get('euphoria', 0) }}</div>
+        <div class="ma-summary-label">牛市 / 疯牛月份</div>
+        <div class="ma-summary-desc">
+            <b style="color:var(--profit);">牛市({{ summary.phase_counts.get('bull', 0) }})：</b>BTC 月涨幅 +5%~+30%，市场情绪积极，趋势性上涨<br>
+            <b style="color:#7c3aed;">疯牛({{ summary.phase_counts.get('euphoria', 0) }})：</b>BTC 月涨幅 &gt;30%，FOMO 情绪主导，短期暴涨
+        </div>
+    </div>
+    <div class="ma-summary-card">
+        <div class="ma-summary-value" style="color:var(--loss);">{{ summary.phase_counts.get('bear', 0) + summary.phase_counts.get('crash', 0) }}</div>
+        <div class="ma-summary-label">熊市 / 暴跌月份</div>
+        <div class="ma-summary-desc">
+            <b style="color:var(--loss);">熊市({{ summary.phase_counts.get('bear', 0) }})：</b>BTC 月跌幅 -5%~-30%，市场信心不足，趋势性下跌<br>
+            <b style="color:#be123c;">暴跌({{ summary.phase_counts.get('crash', 0) }})：</b>BTC 月跌幅 &gt;30%，恐慌抛售、黑天鹅事件驱动
+        </div>
+    </div>
+    <div class="ma-summary-card">
+        <div class="ma-summary-value" style="color:var(--warning);">{{ summary.phase_counts.get('consolidation', 0) }}</div>
+        <div class="ma-summary-label">震荡月份</div>
+        <div class="ma-summary-desc">
+            <b style="color:var(--warning);">震荡({{ summary.phase_counts.get('consolidation', 0) }})：</b>BTC 月涨跌幅在 ±5% 以内，无明确方向，多空博弈均衡
+        </div>
+    </div>
+    <div class="ma-summary-card">
+        <div class="ma-summary-value" style="color:var(--accent);">{{ summary.phase_counts.get('recovery', 0) }}</div>
+        <div class="ma-summary-label">修复反弹月份</div>
+        <div class="ma-summary-desc">
+            <b style="color:var(--accent);">修复({{ summary.phase_counts.get('recovery', 0) }})：</b>经历深跌后出现的反弹修复行情，跌幅收窄或由跌转涨，但尚未进入牛市趋势
+        </div>
+    </div>
+</div>
+
+<!-- ==================== 图例 ==================== -->
+<div class="ma-legend">
+    {% for key, meta in phase_meta.items() %}
+    <div class="ma-legend-item">
+        <div class="ma-legend-dot" style="background:{{ meta.color }};"></div>
+        <span>{{ meta.icon }} {{ meta.label }}</span>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- ==================== 阶段分布条 ==================== -->
+<div class="ma-phase-bar" title="市场阶段分布">
+    {% for key, count in summary.phase_counts.items() %}
+    {% set meta = phase_meta[key] %}
+    <div class="ma-phase-bar-seg" style="width:{{ (count / summary.total_months * 100) | round(1) }}%; background:{{ meta.color }};"
+         title="{{ meta.label }}: {{ count }} 个月（{{ (count / summary.total_months * 100) | round(1) }}%）">
+        {% if count >= 3 %}{{ meta.icon }} {{ count }}{% elif count >= 2 %}{{ count }}{% endif %}
+    </div>
+    {% endfor %}
+</div>
+
+<!-- ==================== 年度概览 ==================== -->
+<div class="ma-section-title">年度概览</div>
+
+<div class="ma-yearly-grid">
+    {% for y in yearly %}
+    <a class="ma-yearly-card {{ 'active' if filter_year == y.year }}"
+       href="{{ url_for('market.market_analysis', year=y.year) if filter_year != y.year else url_for('market.market_analysis') }}">
+        <div class="ma-yearly-header">
+            <div class="ma-yearly-year">{{ y.year }}</div>
+            <div class="ma-yearly-return {{ 'text-profit' if y.btc_return_pct > 0 else 'text-loss' }}">
+                {{ '{:+.1f}'.format(y.btc_return_pct) }}%
+            </div>
+        </div>
+        <div class="ma-yearly-phases">
+            {% for p_key, p_count in y.phases.items() %}
+            {% set meta = phase_meta[p_key] %}
+            <span class="ma-phase-tag" style="background:{{ meta.bg }}; color:{{ meta.color }}; border:1px solid {{ meta.color }}20;">
+                {{ meta.icon }} {{ meta.label }}×{{ p_count }}
+            </span>
+            {% endfor %}
+        </div>
+        <div class="ma-yearly-price">
+            ${{ '{:,.0f}'.format(y.btc_open) }} → ${{ '{:,.0f}'.format(y.btc_close) }}
+        </div>
+    </a>
+    {% endfor %}
+</div>
+
+<!-- ==================== 筛选 ==================== -->
+<div class="ma-section-title">
+    月度明细
+    {% if filter_year %}<span style="color:var(--accent); font-size:0.82rem; text-transform:none;">· {{ filter_year }} 年</span>{% endif %}
+</div>
+
+<div class="ma-filter-bar">
+    <a class="ma-filter-btn {{ 'active' if not filter_year }}" href="{{ url_for('market.market_analysis') }}">全部</a>
+    {% for y in yearly %}
+    <a class="ma-filter-btn {{ 'active' if filter_year == y.year }}" href="{{ url_for('market.market_analysis', year=y.year) }}">{{ y.year }}</a>
+    {% endfor %}
+</div>
+
+<!-- ==================== 搜索 & 视图切换 ==================== -->
+<div class="ma-toolbar">
+    <div class="ma-search-group">
+        <span style="font-size:0.82rem; color:var(--text-muted); margin-right:2px;">🔍</span>
+        <div class="ma-search-field">
+            <label for="maSearchYear">年</label>
+            <input type="text" class="ma-search-input year-input" id="maSearchYear"
+                   placeholder="2024" maxlength="4" autocomplete="off">
+        </div>
+        <span class="ma-search-sep">-</span>
+        <div class="ma-search-field">
+            <label for="maSearchMonth">月</label>
+            <input type="text" class="ma-search-input month-input" id="maSearchMonth"
+                   placeholder="03" maxlength="2" autocomplete="off">
+        </div>
+        <button class="ma-search-clear-btn" id="maSearchClear" title="清除搜索">清除</button>
+    </div>
+    <div class="ma-view-toggle">
+        <button class="ma-view-btn active" data-view="list" title="列表视图">☰ 列表</button>
+        <button class="ma-view-btn" data-view="card" title="卡片视图">▦ 卡片</button>
+    </div>
+</div>
+
+<!-- 无搜索结果提示 -->
+<div class="ma-no-result" id="maNoResult">未找到匹配的月份，请调整关键词</div>
+
+<!-- ==================== 列表视图 ==================== -->
+<div class="ma-list-container" id="maListView">
+<table class="ma-list-view">
+    <thead>
+        <tr>
+            <th>月份</th>
+            <th>阶段</th>
+            <th>价格区间</th>
+            <th>摘要</th>
+            <th>事件</th>
+            <th>涨跌</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for d in history %}
+        {% set meta = phase_meta[d.phase] %}
+        <tr data-month="{{ d.month }}">
+            <td>{{ d.month }}</td>
+            <td>
+                <span class="ma-list-phase" style="background:{{ meta.bg }}; color:{{ meta.color }}; border:1px solid {{ meta.color }}25;">
+                    {{ meta.icon }} {{ meta.label }}
+                </span>
+            </td>
+            <td class="ma-list-price">${{ '{:,.0f}'.format(d.btc_open) }} → ${{ '{:,.0f}'.format(d.btc_close) }}</td>
+            <td><div class="ma-list-summary" title="{{ d.summary }}">{{ d.summary }}</div></td>
+            <td>
+                {% if d.events %}
+                <div class="ma-list-events-wrap">
+                    <span class="ma-list-events-badge">🏷 {{ d.events | length }}个事件</span>
+                    <div class="ma-list-events-popup">
+                        {% for ev in d.events %}
+                        <span class="ma-event-tag">{{ ev }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% else %}
+                <span style="color:var(--text-muted); font-size:0.78rem;">-</span>
+                {% endif %}
+            </td>
+            <td class="{{ 'text-profit' if d.btc_change_pct > 0 else 'text-loss' if d.btc_change_pct < 0 else '' }}">
+                {{ '{:+.1f}'.format(d.btc_change_pct) }}%
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<!-- ==================== 卡片视图（月度时间线） ==================== -->
+<div class="ma-timeline" id="maCardView" style="display:none;">
+    {% for d in history %}
+    {% set meta = phase_meta[d.phase] %}
+    <div class="ma-month-card" data-month="{{ d.month }}">
+        <div class="ma-month-header">
+            <div class="ma-month-left">
+                <span class="ma-month-date">{{ d.month }}</span>
+                <span class="ma-month-phase" style="background:{{ meta.bg }}; color:{{ meta.color }}; border:1px solid {{ meta.color }}25;">
+                    {{ meta.icon }} {{ meta.label }}
+                </span>
+            </div>
+            <div class="ma-month-right">
+                <span class="ma-month-price">
+                    ${{ '{:,.0f}'.format(d.btc_open) }} → ${{ '{:,.0f}'.format(d.btc_close) }}
+                </span>
+                <span class="ma-month-change {{ 'text-profit' if d.btc_change_pct > 0 else 'text-loss' if d.btc_change_pct < 0 else '' }}">
+                    {{ '{:+.1f}'.format(d.btc_change_pct) }}%
+                </span>
+            </div>
+        </div>
+
+        <div class="ma-month-summary">{{ d.summary }}</div>
+
+        {% if d.events %}
+        <div class="ma-month-events">
+            {% for ev in d.events %}
+            <span class="ma-event-tag">{{ ev }}</span>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+
+{% if not history %}
+<div class="card">
+    <div class="empty-state" style="padding: 40px 20px;">
+        <div class="empty-state-icon" style="font-size: 2rem;">📊</div>
+        <div class="empty-state-title">暂无数据</div>
+        <div class="empty-state-desc">所选时段内无市场数据记录</div>
+    </div>
+</div>
+{% endif %}
+
+</div><!-- main-container -->
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+
+    /* ========== 视图切换 ========== */
+    var listView  = document.getElementById('maListView');
+    var cardView  = document.getElementById('maCardView');
+    var viewBtns  = document.querySelectorAll('.ma-view-btn');
+    var currentView = 'list';   // 默认列表
+
+    function switchView(view) {
+        currentView = view;
+        listView.style.display = view === 'list' ? '' : 'none';
+        cardView.style.display = view === 'card' ? '' : 'none';
+        viewBtns.forEach(function(b) {
+            b.classList.toggle('active', b.getAttribute('data-view') === view);
+        });
+    }
+
+    viewBtns.forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            switchView(this.getAttribute('data-view'));
+        });
+    });
+
+    /* ========== 搜索功能 ========== */
+    var yearInput  = document.getElementById('maSearchYear');
+    var monthInput = document.getElementById('maSearchMonth');
+    var searchClear = document.getElementById('maSearchClear');
+    var noResult    = document.getElementById('maNoResult');
+
+    // 收集所有数据行 / 卡片
+    var listRows  = listView  ? listView.querySelectorAll('tbody tr[data-month]') : [];
+    var cardItems = cardView  ? cardView.querySelectorAll('.ma-month-card[data-month]') : [];
+
+    function clearHighlight() {
+        document.querySelectorAll('.ma-highlight').forEach(function(el) {
+            el.classList.remove('ma-highlight');
+        });
+    }
+
+    function doSearch() {
+        var yVal = yearInput.value.trim();
+        var mVal = monthInput.value.trim();
+
+        clearHighlight();
+        noResult.classList.remove('show');
+
+        // 如果都为空则不搜索
+        if (!yVal && !mVal) return;
+
+        // 月份补0
+        if (mVal.length === 1) mVal = '0' + mVal;
+
+        // 构建匹配模式：有年有月 → "2024-03"，只有年 → "2024"，只有月 → "-03"
+        var matchYear  = yVal || '';
+        var matchMonth = mVal || '';
+
+        var found = false;
+        var items = currentView === 'list' ? listRows : cardItems;
+
+        items.forEach(function(el) {
+            var dataMonth = el.getAttribute('data-month');  // "2024-03"
+            var parts = dataMonth.split('-');  // ["2024", "03"]
+            var elYear  = parts[0];
+            var elMonth = parts[1];
+
+            var yearOk  = !matchYear  || elYear === matchYear;
+            var monthOk = !matchMonth || elMonth === matchMonth;
+
+            if (yearOk && monthOk) {
+                el.classList.add('ma-highlight');
+                if (!found) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    found = true;
+                }
+            }
+        });
+
+        if (!found) {
+            noResult.classList.add('show');
+        }
+    }
+
+    // 只允许数字输入
+    function filterNumeric(e) {
+        this.value = this.value.replace(/\D/g, '');
+    }
+
+    yearInput.addEventListener('input', filterNumeric);
+    monthInput.addEventListener('input', filterNumeric);
+
+    // 实时搜索（防抖）
+    var searchTimer = null;
+    function debouncedSearch() {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(doSearch, 300);
+    }
+
+    yearInput.addEventListener('input', debouncedSearch);
+    monthInput.addEventListener('input', debouncedSearch);
+
+    // 年份输入满4位后自动跳到月份
+    yearInput.addEventListener('input', function() {
+        if (this.value.length >= 4) {
+            monthInput.focus();
+            monthInput.select();
+        }
+    });
+
+    // 回车搜索
+    yearInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') { clearTimeout(searchTimer); doSearch(); }
+    });
+    monthInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') { clearTimeout(searchTimer); doSearch(); }
+        // 月份框按退格键且为空时，跳回年份框
+        if (e.key === 'Backspace' && !this.value) {
+            yearInput.focus();
+        }
+    });
+
+    // 清除按钮
+    searchClear.addEventListener('click', function() {
+        yearInput.value = '';
+        monthInput.value = '';
+        clearHighlight();
+        noResult.classList.remove('show');
+        yearInput.focus();
+    });
+
+    /* ========== 年份筛选后自动滚动 ========== */
+    var params = new URLSearchParams(window.location.search);
+    if (params.get('year')) {
+        var target = currentView === 'list' ? listView : cardView;
+        if (target) {
+            setTimeout(function() {
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 200);
+        }
+    }
+
+});
+</script>
+{% endblock %}

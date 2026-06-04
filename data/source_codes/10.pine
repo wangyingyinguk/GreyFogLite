@@ -1,0 +1,592 @@
+//@version=6
+strategy("大富翁V1.0.5(上线版)-现货", overlay=true, 
+         default_qty_type=strategy.percent_of_equity,  // 订单数量类型为权益百分比
+         default_qty_value=100,  // 订单数量为100%权益
+         pyramiding=10,          // 加仓次数为10次
+         initial_capital=10000000, // 初始资金10000000
+         commission_type=strategy.commission.percent, // 手续费类型为百分比
+         commission_value=0.08) // 手续费0.08%（单向）
+
+//========================== 参数设置 ==============================
+
+// 参数分组
+g0 = "启动设置"
+g1 = "时间周期"
+g2 = "资金设置"
+g3 = "资金设置"
+g4 = "抄底交易设置"
+g5 = "突破交易设置"
+g8 = "补仓设置"
+g9 = "止损设置"
+
+// 回测时间参数设置
+input_backtest_enabled = input.bool(false, "启用回测时间范围", group = g1)
+input_start_time = input.time(timestamp("2024-01-01"), "回测开始时间", group = g1)
+input_end_time = input.time(timestamp("2026-12-31"), "回测结束时间", group = g1)
+
+// 资金设置
+strategy_name = input.string("现货", "策略标识", group=g0,inline = "start")
+input_initial_capital = input.float(1000, "本金", minval=0, maxval=1000000, step=1000,group=g0,inline = "start")
+input_trade_fees = input.float(0.0008, "费率", minval=0, maxval=1,group=g0,inline = "start")
+
+// 突破交易
+input_break_qty_ratio = input.float(1, "仓位比例", minval=0, maxval=1, step=0.1, group=g5, inline="break_trade")
+input_wating_limit_break = input.int(6, "交易间隔", minval=0, step=1, group=g5, inline="break_trade")
+input_step_count_max = input.int(3, "回踩次数", minval=1, step=1, group=g5, inline="break_sell")
+input_atr_multiple = input.float(12, "ATR倍数", minval=1, step=1, group=g5, inline="break_sell") 
+input_keep_profit_ratio = input.float(0.05, "移动收益", minval=0, step=0.1, group=g5, inline="stop")
+input_basic_profit_ratio = input.float(0.01, "基础收益", minval=0, maxval=1, step=0.01, group=g5, inline="stop")
+
+// 抄底交易
+input_bottom_qty_ratio = input.float(0.02, "仓位比例", minval=0, maxval=1, step=0.1, group=g4, inline="trade2")
+dip_rollback_rate = input.float(0.93, "回撤系数", minval=0, maxval=1, step=0.01, group=g4, inline="trade2")
+
+// 补仓设置
+input_add_qty_1 = input.float(0.08, "补仓1：仓位比例", minval=0, maxval=1, step=0.1, group=g8, inline="第二单")
+input_add_qty_2 = input.float(0.1, "补仓2：仓位比例", minval=0, maxval=1, step=0.1, group=g8, inline="第三单")
+input_add_qty_3 = input.float(0.15, "补仓3：仓位比例", minval=0, maxval=1, step=0.1, group=g8, inline="第四单")
+input_add_qty_4 = input.float(0.2, "补仓4：仓位比例", minval=0, maxval=1, step=0.1, group=g8, inline="第五单")
+input_add_qty_5 = input.float(0.2, "补仓5：仓位比例", minval=0, maxval=1, step=0.1, group=g8, inline="第六单")
+input_add_qty_6 = input.float(0.2, "补仓6：仓位比例", minval=0, maxval=1, step=0.1, group=g8, inline="第七单")
+last_buy_drop_ratio_1 = input.float(5, "跌幅（%）", minval=0, step=0.01, group=g8, inline="第二单")
+last_buy_drop_ratio_2 = input.float(5, "跌幅（%）", minval=0, step=0.01, group=g8, inline="第三单")
+last_buy_drop_ratio_3 = input.float(10, "跌幅（%）", minval=0, step=0.01, group=g8, inline="第四单")
+last_buy_drop_ratio_4 = input.float(10, "跌幅（%）", minval=0, step=0.01, group=g8, inline="第五单")
+last_buy_drop_ratio_5 = input.float(10, "跌幅（%）", minval=0, step=0.01, group=g8, inline="第六单")
+last_buy_drop_ratio_6 = input.float(10, "跌幅（%）", minval=0, step=0.01, group=g8, inline="第七单")
+
+// 止损设置
+input_stop_loss_break = input.float(0.02, "突破止损", minval=0, maxval=1, step=0.1, group=g9, inline="stop")
+input_stop_loss_dip = input.float(1, "抄底止损", minval=0, maxval=1, step=0.1, group=g9, inline="stop") //100%止损，实际不会触发。
+
+//========================== 变量初始化 ==============================
+
+// 固定参数
+input_capital_ratio = 1
+input_leverage_ratio = 1
+ema_length = 15
+bb_length = 15
+bb_mult = 2.0
+atr_length = 20
+
+// 基础变量
+var bool trade_close = false //交易关闭
+var bool strategy_alive = true //策略存活
+var string trade_type = "抄底" //交易类型
+
+// 仓位变量
+var int position_count = 0 //仓位计数
+var float current_qty_ratio = 0 //当前仓位比例
+var float qty_ratio_one = na //第一单仓位比例
+var float qty_ratio_two = na //第二单仓位比例
+var float qty_ratio_three = na //第三单仓位比例
+var float qty_ratio_four = na //第四单仓位比例
+var float qty_ratio_five = na //第五单仓位比例
+var float qty_ratio_six = na //第六单仓位比例
+var float qty_ratio_seven = na //第七单仓位比例
+var float qty_one = na //第一单仓位
+var float qty_two = na //第二单仓位
+var float qty_three = na //第三单仓位
+var float qty_four = na //第四单仓位
+var float qty_five = na //第五单仓位
+var float qty_six = na //第六单仓位
+var float qty_seven = na //第七单仓位
+var float buy1_price = na //第一单买入价
+var float buy2_price = na //第二单买入价
+var float buy3_price = na //第三单买入价
+var float buy4_price = na //第四单买入价
+var float buy5_price = na //第五单买入价
+var float buy6_price = na //第六单买入价
+var float buy7_price = na //第七单买入价
+var int waiting_bar_count = 0 //等待K线计数
+
+// 资金变量
+var float current_capital = na //当前资金
+var float buy_and_hold_profit_ratio = na //买入并持有回报率
+var float lowest_price = na //计算最大浮亏最低价
+var float max_drawdown = 0 //最大浮亏
+var float current_drawdown = 0 //当前浮亏
+var float starting_price = na //策略起始价格
+var float total_cost = 0.0 //总成本
+var float total_qty = 0.0 //总持仓量
+var float avg_price = 0.0 //平均价格
+
+// 交易变量
+var bool dip_trade_finish_flag = false //抄底交易完成标记
+var bool break_trade_permit_flag = true //突破交易启动标记
+var int break_trade_count = 0 //突破交易计数
+var bool breakeven_tracking = false //保本止损跟踪标记
+
+// 时间范围控制
+in_backtest_range = not input_backtest_enabled or (time >= input_start_time and time <= input_end_time)
+
+//========================== 最大浮亏计算 ==============================
+
+if in_backtest_range 
+    //资金初始化
+    if na(current_capital)
+        starting_price := open
+        current_capital := input_initial_capital
+    else if (position_count > 0) and (na(lowest_price) or low < lowest_price)
+        lowest_price := low
+        //每单最大浮亏率
+        float buy1_drawdown = 0
+        float buy2_drawdown = 0
+        float buy3_drawdown = 0
+        float buy4_drawdown = 0
+        float buy5_drawdown = 0
+        float buy6_drawdown = 0
+        float buy7_drawdown = 0
+        if position_count > 0 
+            // 第一单价格跌幅
+            price_drop_ratio_1 = (buy1_price - low) / buy1_price
+            // 第一单对整体资金的浮亏率 = (价格跌幅 + 手续费) * 杠杆倍数 * 仓位比例
+            buy1_drawdown := (price_drop_ratio_1 + input_trade_fees * 2)  * qty_ratio_one * input_leverage_ratio * input_capital_ratio
+        if position_count > 1 
+            // 第二单价格跌幅
+            price_drop_ratio_2 = (buy2_price - low) / buy2_price
+            // 第二单对整体资金的浮亏率 = (价格跌幅 + 手续费) * 杠杆倍数 * 仓位比例
+            buy2_drawdown := (price_drop_ratio_2 + input_trade_fees * 2)  * qty_ratio_two * input_leverage_ratio * input_capital_ratio
+        if position_count > 2
+            // 第三单价格跌幅
+            price_drop_ratio_3 = (buy3_price - low) / buy3_price
+            // 第三单对整体资金的浮亏率 = (价格跌幅 + 手续费) * 杠杆倍数 * 仓位比例
+            buy3_drawdown := (price_drop_ratio_3 + input_trade_fees * 2)  * qty_ratio_three * input_leverage_ratio * input_capital_ratio
+        if position_count > 3
+            // 第四单价格跌幅
+            price_drop_ratio_4 = (buy4_price - low) / buy4_price
+            // 第四单对整体资金的浮亏率 = (价格跌幅 + 手续费) * 杠杆倍数 * 仓位比例
+            buy4_drawdown := (price_drop_ratio_4 + input_trade_fees * 2)  * qty_ratio_four * input_leverage_ratio * input_capital_ratio
+        if position_count > 4
+            // 第五单价格跌幅
+            price_drop_ratio_5 = (buy5_price - low) / buy5_price
+            // 第五单对整体资金的浮亏率 = (价格跌幅 + 手续费) * 杠杆倍数 * 仓位比例
+            buy5_drawdown := (price_drop_ratio_5 + input_trade_fees * 2)  * qty_ratio_five * input_leverage_ratio * input_capital_ratio
+        if position_count > 5
+            // 第六单价格跌幅
+            price_drop_ratio_6 = (buy6_price - low) / buy6_price
+            // 第六单对整体资金的浮亏率 = (价格跌幅 + 手续费) * 杠杆倍数 * 仓位比例
+            buy6_drawdown := (price_drop_ratio_6 + input_trade_fees * 2)  * qty_ratio_six * input_leverage_ratio * input_capital_ratio
+        if position_count > 6
+            // 第七单价格跌幅
+            price_drop_ratio_7 = (buy7_price - low) / buy7_price
+            // 第七单对整体资金的浮亏率 = (价格跌幅 + 手续费) * 杠杆倍数 * 仓位比例
+            buy7_drawdown := (price_drop_ratio_7 + input_trade_fees * 2)  * qty_ratio_seven * input_leverage_ratio * input_capital_ratio
+        //总体浮亏率 = 所有单的浮亏率相加
+        current_drawdown := buy1_drawdown + buy2_drawdown + buy3_drawdown + buy4_drawdown + buy5_drawdown + buy6_drawdown + buy7_drawdown
+        //确认最大浮亏
+        max_drawdown := math.max(max_drawdown, current_drawdown)
+
+    //计算买入并持有回报率
+    buy_and_hold_profit_ratio := (close - starting_price) / starting_price
+
+log.info("当前均价：" + str.tostring(avg_price))
+log.info("本单最大浮亏" + str.tostring(current_drawdown))
+
+//========================== 指标计算 ==============================
+
+// 计算周线EMA
+ema_w = request.security(syminfo.tickerid, "W", ta.ema(close, ema_length),lookahead=barmerge.lookahead_off, gaps=barmerge.gaps_off)
+
+// 计算日线EMA
+ema_d = request.security(syminfo.tickerid, "D", ta.ema(close[1], ema_length),lookahead=barmerge.lookahead_off, gaps=barmerge.gaps_off)
+
+// 计算4小时EMA
+ema_4h = request.security(syminfo.tickerid, "240", ta.ema(close, ema_length),lookahead=barmerge.lookahead_off, gaps=barmerge.gaps_off)
+
+// 计算周线布林带下轨
+bb_std_w = request.security(syminfo.tickerid, "W", ta.stdev(close, bb_length),lookahead=barmerge.lookahead_off, gaps=barmerge.gaps_off)
+bb_lower_w = ema_w - bb_mult * bb_std_w
+
+// 空仓K线计数
+if strategy.position_size == 0 and in_backtest_range
+    waiting_bar_count += 1
+
+// 计算MA200
+var float ma200_4h = na
+var float ma200_d = na
+ma_200 = ta.sma(close, 200)
+ma200_4h := barstate.isconfirmed ? ma_200: ma_200[1]
+ma200_d := request.security(syminfo.tickerid, "D", ta.sma(close, 200), lookahead=barmerge.lookahead_off, gaps=barmerge.gaps_off)
+
+// 计算价格/MA200比率
+price_ma200_ratio_4h = close / ma200_4h
+price_ma200_ratio_d = close / ma200_d
+
+// 计算估值区间价格线(MVRV近似计算)
+// ma200 < 0.85 || MVRV < 0.8 -> 投降区
+// ma200 > 0.85 & ma200 < 1.0 || MVRV > 0.8 & MVRV < 1.0 -> 筑底区
+// ma200 > 1.0 & ma200 < 1.5 || MVRV > 1.0 & MVRV < 2.5 -> 发展区
+// ma200 > 1.5 & ma200 < 1.9 || MVRV > 2.5 & MVRV < 3.5 -> 预警区
+// ma200 > 1.9 || MVRV > 3.5 -> 泡沫区
+
+extreme_low_line_4h = ma200_4h * 0.85 // 中期投降线
+extreme_low_line_d = ma200_d * 0.85  // 长期投降线
+
+low_line_4h = ma200_4h * 1.0 // 中期筑底线
+low_line_d = ma200_d * 1.0 // 长期筑底线
+
+medium_line_4h = ma200_4h * (1.5 - 0.05) // 中期发展线
+medium_line_d = ma200_d * (1.5 - 0.05) // 长期发展线
+
+high_line_4h = ma200_4h * (1.9 - 0.1) // 中期预警线
+high_line_d = ma200_d * (1.9 - 0.1) // 长期预警线
+
+extreme_low_line = extreme_low_line_4h // 红线
+low_line = low_line_4h // 橙线
+medium_line = medium_line_d // 黄线
+high_line = high_line_d // 绿线
+
+// 计算k线价格
+var float higher_OC = na
+higher_OC := barstate.isconfirmed ? math.max(close, open) : higher_OC[1]
+var float lower_OC = na
+lower_OC := barstate.isconfirmed ? math.min(close, open) : lower_OC[1]
+var float current_low = na
+current_low := barstate.isconfirmed ? low : current_low[1]
+     
+//========================== 【入场信号】 ==============================
+
+// 突破交易信号
+above_all_ema = barstate.isconfirmed and current_low > ema_w and current_low > ema_d and current_low > ema_4h
+break_trade_signal = barstate.isconfirmed and dip_trade_finish_flag and break_trade_permit_flag and above_all_ema // 已完成抄底 & 突破交易启动 & 价格处于突破位置
+
+// 抄底交易信号
+dip_trade_signal = barstate.isconfirmed and current_low <= bb_lower_w * dip_rollback_rate and current_low <= extreme_low_line // 价格低于周线布林带下轨 & 投降线
+
+// 补仓1入场信号
+add_signal_1 = barstate.isconfirmed and current_low <= buy1_price * (1 - last_buy_drop_ratio_1/100)
+
+// 补仓2入场信号
+add_signal_2 = barstate.isconfirmed and current_low <= buy2_price * (1 - last_buy_drop_ratio_2/100)
+
+// 补仓3入场信号
+add_signal_3 = barstate.isconfirmed and current_low <= buy3_price * (1 - last_buy_drop_ratio_3/100)
+
+// 补仓4入场信号
+add_signal_4 = barstate.isconfirmed and current_low <= buy4_price * (1 - last_buy_drop_ratio_4/100)
+
+// 补仓5入场信号
+add_signal_5 = barstate.isconfirmed and current_low <= buy5_price * (1 - last_buy_drop_ratio_5/100)
+
+// 补仓6入场信号
+add_signal_6 = barstate.isconfirmed and current_low <= buy6_price * (1 - last_buy_drop_ratio_6/100)
+
+//========================== 【入场逻辑】 ==============================
+
+// 抄底交易入场
+if barstate.isconfirmed and in_backtest_range and strategy.position_size == 0 and strategy_alive
+    if dip_trade_signal
+        trade_type := "抄底"
+        qty_ratio_one := input_bottom_qty_ratio
+        qty_one := current_capital * input_leverage_ratio * input_capital_ratio * qty_ratio_one / close //计算仓位
+        output_msg = "抄底#" + str.tostring(current_capital,format = '#0.00')
+        strategy.entry("long", strategy.long, comment=output_msg, qty = qty_one)
+        position_count += 1
+        buy1_price := close
+        // 更新均价
+        total_cost := qty_one * close
+        total_qty := qty_one
+        avg_price := close
+        
+// 突破交易入场
+if barstate.isconfirmed and in_backtest_range and strategy.position_size == 0 and strategy_alive
+    if break_trade_signal and waiting_bar_count >= input_wating_limit_break
+        trade_type := "突破"
+        qty_ratio_one := input_break_qty_ratio
+        qty_one := current_capital * input_leverage_ratio * input_capital_ratio * qty_ratio_one / close //计算仓位
+        output_msg = "突破#第" + str.tostring(break_trade_count + 1) + "笔#" + str.tostring(current_capital,format = '#0.00')
+        strategy.entry("long", strategy.long, comment=output_msg, qty = qty_one)
+        position_count += 1
+        buy1_price := close
+        // 更新均价
+        total_cost := qty_one * close
+        total_qty := qty_one
+        avg_price := close
+
+//========================== 【补仓逻辑】 ==============================
+
+if barstate.isconfirmed and trade_type == "抄底" and strategy.position_size > 0
+    
+    // 第二单(补仓1)
+    if position_count == 1 and add_signal_1
+        qty_ratio_two := input_add_qty_1
+        qty_two := current_capital * input_leverage_ratio * input_capital_ratio * qty_ratio_two / close
+        strategy.entry("long", strategy.long, comment="抄底_补仓1", qty = qty_two)
+        position_count += 1
+        buy2_price := close
+        // 更新均价
+        total_cost := total_cost + qty_two * close
+        total_qty := total_qty + qty_two
+        avg_price := total_cost / total_qty
+
+    // 第三单(补仓2)
+    if position_count == 2 and add_signal_2
+        qty_ratio_three := input_add_qty_2
+        qty_three := current_capital * input_leverage_ratio * input_capital_ratio * qty_ratio_three / close
+        strategy.entry("long", strategy.long, comment="抄底_补仓2", qty = qty_three)
+        position_count += 1
+        buy3_price := close
+        // 更新均价
+        total_cost := total_cost + qty_three * close
+        total_qty := total_qty + qty_three
+        avg_price := total_cost / total_qty
+    
+    // 第四单(补仓3)
+    if position_count == 3 and add_signal_3
+        qty_ratio_four := input_add_qty_3
+        qty_four := current_capital * input_leverage_ratio * input_capital_ratio * qty_ratio_four / close
+        strategy.entry("long", strategy.long, comment="抄底_补仓3", qty = qty_four)
+        position_count += 1
+        buy4_price := close
+        // 更新均价
+        total_cost := total_cost + qty_four * close
+        total_qty := total_qty + qty_four
+        avg_price := total_cost / total_qty
+
+    // 第五单(补仓4)
+    if position_count == 4 and add_signal_4
+        qty_ratio_five := input_add_qty_4
+        qty_five := current_capital * input_leverage_ratio * input_capital_ratio * qty_ratio_five / close
+        strategy.entry("long", strategy.long, comment="抄底_补仓4", qty = qty_five)
+        position_count += 1
+        buy5_price := close
+        // 更新均价
+        total_cost := total_cost + qty_five * close
+        total_qty := total_qty + qty_five
+        avg_price := total_cost / total_qty
+    
+    // 第六单(补仓5)
+    if position_count == 5 and add_signal_5
+        qty_ratio_six := input_add_qty_5
+        qty_six := current_capital * input_leverage_ratio * input_capital_ratio * qty_ratio_six / close
+        strategy.entry("long", strategy.long, comment="抄底_补仓5", qty = qty_six)
+        position_count += 1
+        buy6_price := close
+        // 更新均价
+        total_cost := total_cost + qty_six * close
+        total_qty := total_qty + qty_six
+        avg_price := total_cost / total_qty
+
+    // 第七单(补仓6)
+    if position_count == 6 and add_signal_6
+        qty_ratio_seven := input_add_qty_6
+        qty_seven := current_capital * input_leverage_ratio * input_capital_ratio * qty_ratio_seven / close
+        strategy.entry("long", strategy.long, comment="抄底_补仓6", qty = qty_seven)
+        position_count += 1
+        buy7_price := close
+        // 更新均价
+        total_cost := total_cost + qty_seven * close
+        total_qty := total_qty + qty_seven
+        avg_price := total_cost / total_qty
+
+//========================== 【出场信号】 ==============================
+
+var bool break_sell_signal = false // 突破交易卖出信号
+var string break_sell_type = "" // 突破交易卖出类型
+var bool step_track_flag = false // 回踩标记
+var int step_count = 0 // 回踩次数
+
+// 计算均价
+var float break_current_profit = na
+break_current_profit := barstate.isconfirmed ? (close - avg_price) / avg_price : break_current_profit[1]
+
+// 突破卖出信号
+if barstate.isconfirmed and trade_type == "突破" and strategy.position_size > 0
+    // 收益率高于移动收益率
+    if break_current_profit > input_keep_profit_ratio
+        // 在日线EMA上方,开始跟踪回踩次数
+        if close > ema_d
+            step_track_flag := true
+        // 跌破日线EMA,记录回踩次数并停止跟踪
+        if step_track_flag and close < ema_d
+            step_count += 1
+            step_track_flag := false
+        // 回踩次数达到上限 -> 触发卖出信号
+        if step_count == input_step_count_max
+            break_sell_signal := true // 出场信号
+            break_sell_type := "回踩次数达到上限" // 出场类型
+            step_track_flag := false // 重置回踩标记
+            step_count := 0 // 重置回踩次数
+          
+    // 收益率低于移动收益率
+    else
+        // 跌破日线EMA -> 触发卖出信号
+        if close < ema_d
+            break_sell_signal := true // 出场信号
+            break_sell_type := "跌破日线EMA" // 出场类型
+            step_track_flag := false // 重置回踩标记
+            step_count := 0 // 重置回踩次数
+
+//========================== 【出场逻辑】 ==============================
+
+if barstate.isconfirmed and strategy.position_size > 0
+    // 抄底交易卖出
+    if trade_type == "抄底"
+        // 卖出逻辑1:突破较高EMA时卖出
+        if close > math.max(ema_d, ema_4h, low_line) and close > avg_price
+            output_msg = "抄底_平仓_强势突破@"+str.tostring(current_drawdown * 100, format = format.percent)
+            strategy.close("long", comment=output_msg)
+            dip_trade_finish_flag := true // 重置抄底交易完成标记
+            break_trade_permit_flag := true // 重置突破交易启动标记->允许
+            break_trade_count := 0 // 重置突破交易计数（新的抄底交易完成后，突破交易计数重新开始）
+            trade_close := true
+        // 卖出逻辑2:固定止损
+        stop_loss_price = avg_price * (1 - input_stop_loss_dip)  // 止损价格
+        if close < stop_loss_price
+            output_msg = "抄底_平仓_固定止损@"+str.tostring(current_drawdown * 100, format = format.percent)
+            strategy.close("long", comment=output_msg)
+            break_trade_count := 0 // 重置突破交易计数（抄底交易止损时，突破交易计数重新开始）
+            trade_close := true
+
+    // 突破交易卖出
+    if trade_type == "突破"
+        // 卖出逻辑1:多次跌破日线EMA卖出
+        if break_sell_signal and break_sell_type == "回踩次数达到上限" 
+            output_msg = "突破_平仓_回踩次数达到上限@"+str.tostring(current_drawdown * 100, format = format.percent)
+            strategy.close("long", comment=output_msg)
+            trade_close := true
+        // 卖出逻辑2:市场过热卖出
+        if low_line[1] < high_line[1] and low_line > high_line
+            output_msg = "突破_平仓_市场过热@"+str.tostring(current_drawdown * 100, format = format.percent)
+            strategy.close("long", comment=output_msg)
+            trade_close := true
+        // 卖出逻辑3:回踩日线EMA卖出
+        if break_sell_signal and break_sell_type == "跌破日线EMA" 
+            output_msg = "突破_平仓_跌破支撑线@"+str.tostring(current_drawdown * 100, format = format.percent)
+            strategy.close("long", comment=output_msg)
+            trade_close := true
+        // 卖出逻辑4:移动止损
+        if break_current_profit >= input_keep_profit_ratio
+            breakeven_tracking := true
+        if breakeven_tracking and close <= avg_price * (1 + input_trade_fees * 2) * (1 + input_basic_profit_ratio) and trade_type == "突破"
+            output_msg = "突破_平仓_成本价止损@" + str.tostring(current_drawdown * 100, format = format.percent)
+            strategy.close("long", comment=output_msg)
+            trade_close := true
+        // 卖出逻辑5:固定止损
+        stop_loss_price = avg_price * (1 - input_stop_loss_break) // 止损价格
+        if close < stop_loss_price and close < math.max(ema_4h,ema_d)
+            output_msg = "突破_平仓_固定止损@"+str.tostring(current_drawdown * 100, format = format.percent)
+            strategy.close("long", comment=output_msg)
+            trade_close := true
+        
+    // 交易关闭
+    if trade_close
+
+        // 计算瞬时指标
+        atr = ta.atr(atr_length) 
+
+        // 计算收益
+        buy1_profit = qty_one * (close - buy1_price) - qty_one * (close + buy1_price) * input_trade_fees
+        buy2_profit = qty_two * (close - buy2_price) - qty_two * (close + buy2_price) * input_trade_fees
+        buy3_profit = qty_three * (close - buy3_price) - qty_three * (close + buy3_price) * input_trade_fees
+        buy4_profit = qty_four * (close - buy4_price) - qty_four * (close + buy4_price) * input_trade_fees
+        buy5_profit = qty_five * (close - buy5_price) - qty_five * (close + buy5_price) * input_trade_fees
+        buy6_profit = qty_six * (close - buy6_price) - qty_six * (close + buy6_price) * input_trade_fees
+        buy7_profit = qty_seven * (close - buy7_price) - qty_seven * (close + buy7_price) * input_trade_fees
+        // 未开仓仓位收益赋值为0
+        if na(buy2_profit) or (position_count < 2)
+            buy2_profit := 0
+            buy2_price := 0
+            qty_two := 0
+        if na(buy3_profit) or (position_count < 3)
+            buy3_profit := 0
+            buy3_price := 0
+            qty_three := 0
+        if na(buy4_profit) or (position_count < 4)
+            buy4_profit := 0
+            buy4_price := 0
+            qty_four := 0
+        if na(buy5_profit) or (position_count < 5)
+            buy5_profit := 0
+            buy5_price := 0
+            qty_five := 0
+        if na(buy6_profit) or (position_count < 6)
+            buy6_profit := 0
+            buy6_price := 0
+            qty_six := 0
+        if na(buy7_profit) or (position_count < 7)
+            buy7_profit := 0
+            buy7_price := 0
+            qty_seven := 0
+
+        // 计算单笔收益率
+        buy_avg_price = (buy1_price * qty_one + buy2_price * qty_two + buy3_price * qty_three + buy4_price * qty_four + buy5_price * qty_five + buy6_price * qty_six + buy7_price * qty_seven) / (qty_one + qty_two + qty_three + qty_four + qty_five + qty_six + qty_seven)
+        buy_profit_ratio = (close - buy_avg_price) / buy_avg_price
+        log.info("单笔收益率：" + str.tostring(buy_profit_ratio))
+
+        // 判定突破周期结束
+        if trade_type == "突破"    
+            atr_profit_target = atr * input_atr_multiple / avg_price  // 计算ATR目标收益率
+            // 达到目标收益率 -> 突破周期结束
+            if buy_profit_ratio > atr_profit_target 
+                break_trade_permit_flag := false // 重置突破交易启动标记->不允许
+        
+        // 更新资金池
+        current_capital := current_capital + buy1_profit + buy2_profit + buy3_profit + buy4_profit + buy5_profit + buy6_profit + buy7_profit
+
+        // 资金池枯竭关闭策略
+        if current_capital < 0
+            strategy_alive := false
+
+        // 清空变量
+        if trade_close
+            if trade_type == "突破"
+                break_trade_count += 1
+            position_count := 0
+            lowest_price := na
+            buy1_price := na
+            buy2_price := na
+            buy3_price := na
+            buy4_price := na
+            buy5_price := na
+            buy6_price := na
+            buy7_price := na
+            break_sell_signal := false
+            break_sell_type := ""
+            trade_close := false
+            waiting_bar_count := 0
+            breakeven_tracking := false
+            
+//========================== 更新下单仓位比例（中台） ==============================
+
+if position_count == 1
+    current_qty_ratio := qty_ratio_one
+if position_count == 2
+    current_qty_ratio := qty_ratio_two
+if position_count == 3
+    current_qty_ratio := qty_ratio_three
+if position_count == 4
+    current_qty_ratio := qty_ratio_four
+if position_count == 5
+    current_qty_ratio := qty_ratio_five
+if position_count == 6
+    current_qty_ratio := qty_ratio_six
+if position_count == 7
+    current_qty_ratio := qty_ratio_seven
+
+plot(current_qty_ratio, "当前下单仓位比例", display=display.none)
+
+//========================== 绘图 ==============================
+
+plot(ema_w, "周线EMA15", color=color.blue, linewidth=1 , display=display.none)
+plot(ema_d, "日线EMA15", color=color.red, linewidth=1, display=display.none)
+plot(ema_4h, "4小时EMA15", color=color.purple, linewidth=1, display=display.none)
+plot(bb_lower_w, "周线布林带下轨", color=color.blue, linewidth=1, style=plot.style_linebr, display=display.none)
+
+plot(extreme_low_line_4h, "4h投降线(0.85)", color=color.new(color.red, 0), linewidth=2, style=plot.style_linebr, display=display.none)
+plot(low_line_4h, "4h筑底线(1.0)", color=color.new(color.orange, 0), linewidth=2, style=plot.style_linebr, display=display.none)
+plot(medium_line_4h, "4h发展线(1.5)", color=color.new(color.yellow, 0), linewidth=2, style=plot.style_linebr, display=display.none)
+plot(high_line_4h, "4h预警线(1.9)", color=color.new(color.green, 0), linewidth=2, style=plot.style_linebr, display=display.none)
+
+plot(extreme_low_line_d, "d投降线(0.85)", color=color.new(color.red, 50), linewidth=5, style=plot.style_linebr, display=display.none)
+plot(low_line_d, "d筑底线(1.0)", color=color.new(color.orange, 50), linewidth=5, style=plot.style_linebr, display=display.none)
+plot(medium_line_d, "d发展线(1.5)", color=color.new(color.yellow, 50), linewidth=5, style=plot.style_linebr, display=display.none)
+plot(high_line_d, "d预警线(1.9)", color=color.new(color.green, 50), linewidth=5, style=plot.style_linebr, display=display.none)
+
+plot(extreme_low_line, "投降线", color=color.new(color.red, 0), linewidth=2, style=plot.style_linebr)
+plot(low_line, "筑底线", color=color.new(color.orange, 0), linewidth=2, style=plot.style_linebr)
+plot(medium_line, "发展线", color=color.new(color.yellow, 0), linewidth=2, style=plot.style_linebr)
+plot(high_line, "预警线", color=color.new(color.green, 0), linewidth=2, style=plot.style_linebr)
+
+//设计初衷：大富翁现货是大富翁合约的衍生版本，基于对BTC的长期价值信心以及BTC不会归零的假设，合约的抄底交易是为了在深度下跌时，能拿到极高概率的回归收益，合约的抄底交易带了严格止损线，而现货的抄底交易不止损。迭代方向：实际现在的策略实现并不完全符合设计初衷，最初的想法是在大富翁现货策略中，把抄底交易作为“底部建仓”的逻辑，不止损，通过下跌过程不断加仓来完成建仓，出场逻辑调整为“减仓”而非“清仓”，因此现货策略还有不少可以想象的空间，不过现在的策略回测表现，作为设计者已经比较满意了，后续如果机会来了但策略还来不及迭代，可以通过手动操作，来实际感受一下这个建仓+减仓的过程。

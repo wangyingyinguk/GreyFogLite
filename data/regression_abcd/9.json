@@ -1,0 +1,1069 @@
+{
+  "groups": {
+    "底部抄底": {
+      "mode_results": {},
+      "danger_tree": {},
+      "opportunity_tree": {},
+      "danger_trees": {},
+      "feature_ranking": [],
+      "total_trades": 13,
+      "outcome_stats": {},
+      "active_danger_mode": "streak",
+      "analyzed_at": "2026-04-03 14:56"
+    },
+    "趋势突破": {
+      "mode_results": {
+        "big_loss": {
+          "states": [
+            {
+              "id": "A",
+              "name": "理想",
+              "color": "#10b981",
+              "emoji": "🟢",
+              "default_position": 130,
+              "rule_source": "opportunity",
+              "conditions": [
+                {
+                  "feature": "adx_14.1D",
+                  "feature_label": "ADX(14).1D",
+                  "op": "le",
+                  "threshold": 15.725,
+                  "description": "ADX(14).1D ≤ 15.73（弱趋势/盘整）"
+                }
+              ],
+              "condition_text": "ADX(14).1D ≤ 15.73（弱趋势/盘整）",
+              "stats": {
+                "count": 12,
+                "win_rate": 41.7,
+                "avg_pnl": 16.116,
+                "total_pnl": 193.39,
+                "actual_danger_count": 0
+              }
+            },
+            {
+              "id": "B",
+              "name": "一般",
+              "color": "#3b82f6",
+              "emoji": "🔵",
+              "default_position": 100,
+              "rule_source": "default",
+              "conditions": [],
+              "condition_text": "其他所有交易",
+              "stats": {
+                "count": 36,
+                "win_rate": 47.2,
+                "avg_pnl": 3.43,
+                "total_pnl": 123.47,
+                "actual_danger_count": 2
+              }
+            },
+            {
+              "id": "C",
+              "name": "恐惧",
+              "color": "#f59e0b",
+              "emoji": "🟡",
+              "default_position": 80,
+              "rule_source": "danger",
+              "conditions": [
+                {
+                  "feature": "ema50_slope_pct.1W",
+                  "feature_label": "EMA50斜率%.1W",
+                  "op": "le",
+                  "threshold": 3.3446,
+                  "description": "EMA50斜率%.1W ≤ 3.34（中期趋势走弱）"
+                },
+                {
+                  "feature": "atr_roc_pct.4H",
+                  "feature_label": "ATR变化率%.4H",
+                  "op": "le",
+                  "threshold": 23.3795,
+                  "description": "ATR变化率%.4H ≤ 23.38（波动萎缩）"
+                }
+              ],
+              "condition_text": "EMA50斜率%.1W ≤ 3.34（中期趋势走弱） AND ATR变化率%.4H ≤ 23.38（波动萎缩）",
+              "stats": {
+                "count": 10,
+                "win_rate": 60.0,
+                "avg_pnl": 34.844,
+                "total_pnl": 348.44,
+                "actual_danger_count": 3
+              }
+            },
+            {
+              "id": "D",
+              "name": "极度恐惧",
+              "color": "#dc2626",
+              "emoji": "🔴",
+              "default_position": 50,
+              "rule_source": "danger",
+              "conditions": [
+                {
+                  "feature": "ema50_slope_pct.1W",
+                  "feature_label": "EMA50斜率%.1W",
+                  "op": "gt",
+                  "threshold": 3.3446,
+                  "description": "EMA50斜率%.1W > 3.34（中期趋势走强）"
+                },
+                {
+                  "feature": "tr_ratio.1W",
+                  "feature_label": "真实波幅比.1W",
+                  "op": "le",
+                  "threshold": 0.8921,
+                  "description": "真实波幅比.1W ≤ 0.89（正常波幅）"
+                }
+              ],
+              "condition_text": "EMA50斜率%.1W > 3.34（中期趋势走强） AND 真实波幅比.1W ≤ 0.89（正常波幅）",
+              "stats": {
+                "count": 13,
+                "win_rate": 7.7,
+                "avg_pnl": -2.209,
+                "total_pnl": -28.71,
+                "actual_danger_count": 8
+              }
+            }
+          ],
+          "trade_states": {
+            "3": "C",
+            "4": "B",
+            "5": "A",
+            "6": "B",
+            "7": "B",
+            "8": "B",
+            "9": "B",
+            "10": "A",
+            "11": "A",
+            "13": "D",
+            "14": "B",
+            "15": "C",
+            "16": "B",
+            "17": "B",
+            "18": "B",
+            "19": "D",
+            "21": "B",
+            "22": "B",
+            "23": "B",
+            "24": "D",
+            "25": "B",
+            "26": "A",
+            "27": "A",
+            "28": "C",
+            "29": "D",
+            "30": "D",
+            "31": "D",
+            "32": "D",
+            "33": "A",
+            "34": "C",
+            "36": "C",
+            "37": "B",
+            "38": "B",
+            "39": "B",
+            "40": "D",
+            "41": "D",
+            "42": "B",
+            "43": "B",
+            "44": "B",
+            "45": "B",
+            "46": "D",
+            "47": "A",
+            "50": "A",
+            "52": "C",
+            "53": "B",
+            "54": "C",
+            "55": "B",
+            "56": "B",
+            "57": "A",
+            "58": "C",
+            "59": "A",
+            "60": "C",
+            "61": "B",
+            "62": "C",
+            "63": "B",
+            "64": "B",
+            "65": "B",
+            "66": "B",
+            "67": "D",
+            "68": "D",
+            "69": "B",
+            "70": "A",
+            "72": "B",
+            "73": "B",
+            "75": "D",
+            "76": "B",
+            "77": "B",
+            "78": "B",
+            "79": "A",
+            "81": "B",
+            "83": "B"
+          },
+          "danger_labels": {
+            "3": true,
+            "4": false,
+            "5": false,
+            "6": false,
+            "7": false,
+            "8": true,
+            "9": false,
+            "10": false,
+            "11": false,
+            "13": true,
+            "14": false,
+            "15": false,
+            "16": false,
+            "17": false,
+            "18": false,
+            "19": false,
+            "21": false,
+            "22": false,
+            "23": false,
+            "24": true,
+            "25": false,
+            "26": false,
+            "27": false,
+            "28": false,
+            "29": true,
+            "30": false,
+            "31": false,
+            "32": true,
+            "33": false,
+            "34": false,
+            "36": true,
+            "37": false,
+            "38": false,
+            "39": false,
+            "40": true,
+            "41": true,
+            "42": false,
+            "43": false,
+            "44": false,
+            "45": false,
+            "46": true,
+            "47": false,
+            "50": false,
+            "52": false,
+            "53": false,
+            "54": false,
+            "55": false,
+            "56": false,
+            "57": false,
+            "58": true,
+            "59": false,
+            "60": false,
+            "61": false,
+            "62": false,
+            "63": false,
+            "64": true,
+            "65": false,
+            "66": false,
+            "67": true,
+            "68": false,
+            "69": false,
+            "70": false,
+            "72": false,
+            "73": false,
+            "75": false,
+            "76": false,
+            "77": false,
+            "78": false,
+            "79": false,
+            "81": false,
+            "83": false
+          }
+        },
+        "streak": {
+          "states": [
+            {
+              "id": "A",
+              "name": "理想",
+              "color": "#10b981",
+              "emoji": "🟢",
+              "default_position": 130,
+              "rule_source": "opportunity",
+              "conditions": [
+                {
+                  "feature": "adx_14.1D",
+                  "feature_label": "ADX(14).1D",
+                  "op": "le",
+                  "threshold": 15.725,
+                  "description": "ADX(14).1D ≤ 15.73（弱趋势/盘整）"
+                }
+              ],
+              "condition_text": "ADX(14).1D ≤ 15.73（弱趋势/盘整）",
+              "stats": {
+                "count": 16,
+                "win_rate": 37.5,
+                "avg_pnl": 27.056,
+                "total_pnl": 432.89,
+                "actual_danger_count": 0
+              }
+            },
+            {
+              "id": "B",
+              "name": "一般",
+              "color": "#3b82f6",
+              "emoji": "🔵",
+              "default_position": 100,
+              "rule_source": "default",
+              "conditions": [],
+              "condition_text": "其他所有交易",
+              "stats": {
+                "count": 36,
+                "win_rate": 41.7,
+                "avg_pnl": 3.277,
+                "total_pnl": 117.96,
+                "actual_danger_count": 0
+              }
+            },
+            {
+              "id": "C",
+              "name": "恐惧",
+              "color": "#f59e0b",
+              "emoji": "🟡",
+              "default_position": 80,
+              "rule_source": "danger",
+              "conditions": [
+                {
+                  "feature": "macd_hist_norm.1D",
+                  "feature_label": "MACD柱(归一化).1D",
+                  "op": "le",
+                  "threshold": -3.5003,
+                  "description": "MACD柱(归一化).1D ≤ -3.50（MACD柱缩小）"
+                },
+                {
+                  "feature": "adx_roc.1D",
+                  "feature_label": "ADX变化率.1D",
+                  "op": "le",
+                  "threshold": -5.0368,
+                  "description": "ADX变化率.1D ≤ -5.04（趋势减速）"
+                }
+              ],
+              "condition_text": "MACD柱(归一化).1D ≤ -3.50（MACD柱缩小） AND ADX变化率.1D ≤ -5.04（趋势减速）",
+              "stats": {
+                "count": 19,
+                "win_rate": 42.1,
+                "avg_pnl": 4.512,
+                "total_pnl": 85.73,
+                "actual_danger_count": 6
+              }
+            },
+            {
+              "id": "D",
+              "name": "极度恐惧",
+              "color": "#dc2626",
+              "emoji": "🔴",
+              "default_position": 50,
+              "rule_source": "danger",
+              "conditions": [],
+              "condition_text": "无匹配交易",
+              "stats": {
+                "count": 0,
+                "win_rate": 0,
+                "avg_pnl": 0,
+                "total_pnl": 0,
+                "actual_danger_count": 0
+              }
+            }
+          ],
+          "trade_states": {
+            "3": "B",
+            "4": "B",
+            "5": "A",
+            "6": "B",
+            "7": "C",
+            "8": "C",
+            "9": "C",
+            "10": "A",
+            "11": "A",
+            "13": "B",
+            "14": "B",
+            "15": "B",
+            "16": "B",
+            "17": "B",
+            "18": "B",
+            "19": "B",
+            "21": "B",
+            "22": "C",
+            "23": "B",
+            "24": "C",
+            "25": "B",
+            "26": "A",
+            "27": "A",
+            "28": "A",
+            "29": "C",
+            "30": "B",
+            "31": "A",
+            "32": "A",
+            "33": "A",
+            "34": "A",
+            "36": "B",
+            "37": "B",
+            "38": "B",
+            "39": "C",
+            "40": "C",
+            "41": "C",
+            "42": "C",
+            "43": "C",
+            "44": "B",
+            "45": "B",
+            "46": "B",
+            "47": "A",
+            "50": "A",
+            "52": "B",
+            "53": "B",
+            "54": "C",
+            "55": "C",
+            "56": "B",
+            "57": "A",
+            "58": "C",
+            "59": "A",
+            "60": "A",
+            "61": "B",
+            "62": "B",
+            "63": "B",
+            "64": "C",
+            "65": "B",
+            "66": "B",
+            "67": "B",
+            "68": "B",
+            "69": "C",
+            "70": "A",
+            "72": "B",
+            "73": "B",
+            "75": "B",
+            "76": "B",
+            "77": "C",
+            "78": "C",
+            "79": "C",
+            "81": "B",
+            "83": "B"
+          },
+          "danger_labels": {
+            "3": false,
+            "4": false,
+            "5": false,
+            "6": false,
+            "7": false,
+            "8": true,
+            "9": false,
+            "10": false,
+            "11": false,
+            "13": false,
+            "14": false,
+            "15": false,
+            "16": false,
+            "17": false,
+            "18": false,
+            "19": false,
+            "21": false,
+            "22": false,
+            "23": false,
+            "24": true,
+            "25": false,
+            "26": false,
+            "27": false,
+            "28": false,
+            "29": true,
+            "30": false,
+            "31": false,
+            "32": false,
+            "33": false,
+            "34": false,
+            "36": false,
+            "37": false,
+            "38": false,
+            "39": false,
+            "40": true,
+            "41": false,
+            "42": false,
+            "43": false,
+            "44": false,
+            "45": false,
+            "46": false,
+            "47": false,
+            "50": false,
+            "52": false,
+            "53": false,
+            "54": false,
+            "55": false,
+            "56": false,
+            "57": false,
+            "58": true,
+            "59": false,
+            "60": false,
+            "61": false,
+            "62": false,
+            "63": false,
+            "64": true,
+            "65": false,
+            "66": false,
+            "67": false,
+            "68": false,
+            "69": false,
+            "70": false,
+            "72": false,
+            "73": false,
+            "75": false,
+            "76": false,
+            "77": false,
+            "78": false,
+            "79": false,
+            "81": false,
+            "83": false
+          }
+        }
+      },
+      "danger_tree": {
+        "rules": [
+          {
+            "leaf_id": 2,
+            "conditions": [
+              {
+                "feature": "ema50_slope_pct.1W",
+                "feature_label": "EMA50斜率%.1W",
+                "op": "le",
+                "threshold": 3.3446,
+                "description": "EMA50斜率%.1W ≤ 3.34（中期趋势走弱）"
+              },
+              {
+                "feature": "atr_roc_pct.4H",
+                "feature_label": "ATR变化率%.4H",
+                "op": "le",
+                "threshold": 23.3795,
+                "description": "ATR变化率%.4H ≤ 23.38（波动萎缩）"
+              }
+            ],
+            "condition_text": "EMA50斜率%.1W ≤ 3.34（中期趋势走弱） AND ATR变化率%.4H ≤ 23.38（波动萎缩）",
+            "sample_count": 29,
+            "positive_rate": 0.0,
+            "positive_count": 0
+          },
+          {
+            "leaf_id": 3,
+            "conditions": [
+              {
+                "feature": "ema50_slope_pct.1W",
+                "feature_label": "EMA50斜率%.1W",
+                "op": "le",
+                "threshold": 3.3446,
+                "description": "EMA50斜率%.1W ≤ 3.34（中期趋势走弱）"
+              },
+              {
+                "feature": "atr_roc_pct.4H",
+                "feature_label": "ATR变化率%.4H",
+                "op": "gt",
+                "threshold": 23.3795,
+                "description": "ATR变化率%.4H > 23.38（波动急升）"
+              }
+            ],
+            "condition_text": "EMA50斜率%.1W ≤ 3.34（中期趋势走弱） AND ATR变化率%.4H > 23.38（波动急升）",
+            "sample_count": 10,
+            "positive_rate": 30.0,
+            "positive_count": 3
+          },
+          {
+            "leaf_id": 5,
+            "conditions": [
+              {
+                "feature": "ema50_slope_pct.1W",
+                "feature_label": "EMA50斜率%.1W",
+                "op": "gt",
+                "threshold": 3.3446,
+                "description": "EMA50斜率%.1W > 3.34（中期趋势走强）"
+              },
+              {
+                "feature": "tr_ratio.1W",
+                "feature_label": "真实波幅比.1W",
+                "op": "le",
+                "threshold": 0.8921,
+                "description": "真实波幅比.1W ≤ 0.89（正常波幅）"
+              }
+            ],
+            "condition_text": "EMA50斜率%.1W > 3.34（中期趋势走强） AND 真实波幅比.1W ≤ 0.89（正常波幅）",
+            "sample_count": 13,
+            "positive_rate": 61.5,
+            "positive_count": 8
+          },
+          {
+            "leaf_id": 6,
+            "conditions": [
+              {
+                "feature": "ema50_slope_pct.1W",
+                "feature_label": "EMA50斜率%.1W",
+                "op": "gt",
+                "threshold": 3.3446,
+                "description": "EMA50斜率%.1W > 3.34（中期趋势走强）"
+              },
+              {
+                "feature": "tr_ratio.1W",
+                "feature_label": "真实波幅比.1W",
+                "op": "gt",
+                "threshold": 0.8921,
+                "description": "真实波幅比.1W > 0.89（异常大波幅）"
+              }
+            ],
+            "condition_text": "EMA50斜率%.1W > 3.34（中期趋势走强） AND 真实波幅比.1W > 0.89（异常大波幅）",
+            "sample_count": 19,
+            "positive_rate": 10.5,
+            "positive_count": 2
+          }
+        ],
+        "accuracy": 80.3,
+        "validation": {
+          "train_accuracy": 87.8,
+          "test_accuracy": 81.8,
+          "overfit_gap": 6.0,
+          "is_reliable": true,
+          "train_size": 49,
+          "test_size": 22
+        },
+        "feature_importance": [
+          {
+            "feature": "atr_roc_pct.4H",
+            "label": "ATR变化率%.4H",
+            "importance": 0.364
+          },
+          {
+            "feature": "ema50_slope_pct.1W",
+            "label": "EMA50斜率%.1W",
+            "importance": 0.318
+          },
+          {
+            "feature": "tr_ratio.1W",
+            "label": "真实波幅比.1W",
+            "importance": 0.317
+          }
+        ],
+        "used_features": [
+          "atr_roc_pct.4H",
+          "ema50_slope_pct.1W",
+          "tr_ratio.1W"
+        ],
+        "positive_count": 13,
+        "positive_rate": 18.3
+      },
+      "opportunity_tree": {
+        "rules": [
+          {
+            "leaf_id": 1,
+            "conditions": [
+              {
+                "feature": "adx_14.1D",
+                "feature_label": "ADX(14).1D",
+                "op": "le",
+                "threshold": 15.725,
+                "description": "ADX(14).1D ≤ 15.73（弱趋势/盘整）"
+              }
+            ],
+            "condition_text": "ADX(14).1D ≤ 15.73（弱趋势/盘整）",
+            "sample_count": 17,
+            "positive_rate": 17.6,
+            "positive_count": 3
+          },
+          {
+            "leaf_id": 2,
+            "conditions": [
+              {
+                "feature": "adx_14.1D",
+                "feature_label": "ADX(14).1D",
+                "op": "gt",
+                "threshold": 15.725,
+                "description": "ADX(14).1D > 15.73（强趋势）"
+              }
+            ],
+            "condition_text": "ADX(14).1D > 15.73（强趋势）",
+            "sample_count": 54,
+            "positive_rate": 0.0,
+            "positive_count": 0
+          }
+        ],
+        "accuracy": 80.3,
+        "validation": null,
+        "feature_importance": [
+          {
+            "feature": "adx_14.1D",
+            "label": "ADX(14).1D",
+            "importance": 1.0
+          }
+        ],
+        "used_features": [
+          "adx_14.1D"
+        ],
+        "positive_count": 3,
+        "positive_rate": 4.2
+      },
+      "danger_trees": {
+        "big_loss": {
+          "rules": [
+            {
+              "leaf_id": 2,
+              "conditions": [
+                {
+                  "feature": "ema50_slope_pct.1W",
+                  "feature_label": "EMA50斜率%.1W",
+                  "op": "le",
+                  "threshold": 3.3446,
+                  "description": "EMA50斜率%.1W ≤ 3.34（中期趋势走弱）"
+                },
+                {
+                  "feature": "atr_roc_pct.4H",
+                  "feature_label": "ATR变化率%.4H",
+                  "op": "le",
+                  "threshold": 23.3795,
+                  "description": "ATR变化率%.4H ≤ 23.38（波动萎缩）"
+                }
+              ],
+              "condition_text": "EMA50斜率%.1W ≤ 3.34（中期趋势走弱） AND ATR变化率%.4H ≤ 23.38（波动萎缩）",
+              "sample_count": 29,
+              "positive_rate": 0.0,
+              "positive_count": 0
+            },
+            {
+              "leaf_id": 3,
+              "conditions": [
+                {
+                  "feature": "ema50_slope_pct.1W",
+                  "feature_label": "EMA50斜率%.1W",
+                  "op": "le",
+                  "threshold": 3.3446,
+                  "description": "EMA50斜率%.1W ≤ 3.34（中期趋势走弱）"
+                },
+                {
+                  "feature": "atr_roc_pct.4H",
+                  "feature_label": "ATR变化率%.4H",
+                  "op": "gt",
+                  "threshold": 23.3795,
+                  "description": "ATR变化率%.4H > 23.38（波动急升）"
+                }
+              ],
+              "condition_text": "EMA50斜率%.1W ≤ 3.34（中期趋势走弱） AND ATR变化率%.4H > 23.38（波动急升）",
+              "sample_count": 10,
+              "positive_rate": 30.0,
+              "positive_count": 3
+            },
+            {
+              "leaf_id": 5,
+              "conditions": [
+                {
+                  "feature": "ema50_slope_pct.1W",
+                  "feature_label": "EMA50斜率%.1W",
+                  "op": "gt",
+                  "threshold": 3.3446,
+                  "description": "EMA50斜率%.1W > 3.34（中期趋势走强）"
+                },
+                {
+                  "feature": "tr_ratio.1W",
+                  "feature_label": "真实波幅比.1W",
+                  "op": "le",
+                  "threshold": 0.8921,
+                  "description": "真实波幅比.1W ≤ 0.89（正常波幅）"
+                }
+              ],
+              "condition_text": "EMA50斜率%.1W > 3.34（中期趋势走强） AND 真实波幅比.1W ≤ 0.89（正常波幅）",
+              "sample_count": 13,
+              "positive_rate": 61.5,
+              "positive_count": 8
+            },
+            {
+              "leaf_id": 6,
+              "conditions": [
+                {
+                  "feature": "ema50_slope_pct.1W",
+                  "feature_label": "EMA50斜率%.1W",
+                  "op": "gt",
+                  "threshold": 3.3446,
+                  "description": "EMA50斜率%.1W > 3.34（中期趋势走强）"
+                },
+                {
+                  "feature": "tr_ratio.1W",
+                  "feature_label": "真实波幅比.1W",
+                  "op": "gt",
+                  "threshold": 0.8921,
+                  "description": "真实波幅比.1W > 0.89（异常大波幅）"
+                }
+              ],
+              "condition_text": "EMA50斜率%.1W > 3.34（中期趋势走强） AND 真实波幅比.1W > 0.89（异常大波幅）",
+              "sample_count": 19,
+              "positive_rate": 10.5,
+              "positive_count": 2
+            }
+          ],
+          "accuracy": 80.3,
+          "validation": {
+            "train_accuracy": 87.8,
+            "test_accuracy": 81.8,
+            "overfit_gap": 6.0,
+            "is_reliable": true,
+            "train_size": 49,
+            "test_size": 22
+          },
+          "feature_importance": [
+            {
+              "feature": "atr_roc_pct.4H",
+              "label": "ATR变化率%.4H",
+              "importance": 0.364
+            },
+            {
+              "feature": "ema50_slope_pct.1W",
+              "label": "EMA50斜率%.1W",
+              "importance": 0.318
+            },
+            {
+              "feature": "tr_ratio.1W",
+              "label": "真实波幅比.1W",
+              "importance": 0.317
+            }
+          ],
+          "used_features": [
+            "atr_roc_pct.4H",
+            "ema50_slope_pct.1W",
+            "tr_ratio.1W"
+          ],
+          "positive_count": 13,
+          "positive_rate": 18.3
+        },
+        "streak": {
+          "rules": [
+            {
+              "leaf_id": 2,
+              "conditions": [
+                {
+                  "feature": "macd_hist_norm.1D",
+                  "feature_label": "MACD柱(归一化).1D",
+                  "op": "le",
+                  "threshold": -3.5003,
+                  "description": "MACD柱(归一化).1D ≤ -3.50（MACD柱缩小）"
+                },
+                {
+                  "feature": "adx_roc.1D",
+                  "feature_label": "ADX变化率.1D",
+                  "op": "le",
+                  "threshold": -5.0368,
+                  "description": "ADX变化率.1D ≤ -5.04（趋势减速）"
+                }
+              ],
+              "condition_text": "MACD柱(归一化).1D ≤ -3.50（MACD柱缩小） AND ADX变化率.1D ≤ -5.04（趋势减速）",
+              "sample_count": 12,
+              "positive_rate": 0.0,
+              "positive_count": 0
+            },
+            {
+              "leaf_id": 3,
+              "conditions": [
+                {
+                  "feature": "macd_hist_norm.1D",
+                  "feature_label": "MACD柱(归一化).1D",
+                  "op": "le",
+                  "threshold": -3.5003,
+                  "description": "MACD柱(归一化).1D ≤ -3.50（MACD柱缩小）"
+                },
+                {
+                  "feature": "adx_roc.1D",
+                  "feature_label": "ADX变化率.1D",
+                  "op": "gt",
+                  "threshold": -5.0368,
+                  "description": "ADX变化率.1D > -5.04（趋势加速）"
+                }
+              ],
+              "condition_text": "MACD柱(归一化).1D ≤ -3.50（MACD柱缩小） AND ADX变化率.1D > -5.04（趋势加速）",
+              "sample_count": 19,
+              "positive_rate": 31.6,
+              "positive_count": 6
+            },
+            {
+              "leaf_id": 4,
+              "conditions": [
+                {
+                  "feature": "macd_hist_norm.1D",
+                  "feature_label": "MACD柱(归一化).1D",
+                  "op": "gt",
+                  "threshold": -3.5003,
+                  "description": "MACD柱(归一化).1D > -3.50（MACD柱放大）"
+                }
+              ],
+              "condition_text": "MACD柱(归一化).1D > -3.50（MACD柱放大）",
+              "sample_count": 40,
+              "positive_rate": 0.0,
+              "positive_count": 0
+            }
+          ],
+          "accuracy": 81.7,
+          "validation": {
+            "train_accuracy": 69.4,
+            "test_accuracy": 59.1,
+            "overfit_gap": 10.3,
+            "is_reliable": false,
+            "train_size": 49,
+            "test_size": 22
+          },
+          "feature_importance": [
+            {
+              "feature": "macd_hist_norm.1D",
+              "label": "MACD柱(归一化).1D",
+              "importance": 0.667
+            },
+            {
+              "feature": "adx_roc.1D",
+              "label": "ADX变化率.1D",
+              "importance": 0.333
+            }
+          ],
+          "used_features": [
+            "macd_hist_norm.1D",
+            "adx_roc.1D"
+          ],
+          "positive_count": 6,
+          "positive_rate": 8.5
+        }
+      },
+      "feature_ranking": [
+        {
+          "feature": "adx_14.1D",
+          "label": "ADX(14).1D",
+          "importance": 1.0
+        },
+        {
+          "feature": "atr_roc_pct.4H",
+          "label": "ATR变化率%.4H",
+          "importance": 0.364
+        },
+        {
+          "feature": "ema50_slope_pct.1W",
+          "label": "EMA50斜率%.1W",
+          "importance": 0.318
+        },
+        {
+          "feature": "tr_ratio.1W",
+          "label": "真实波幅比.1W",
+          "importance": 0.317
+        }
+      ],
+      "total_trades": 71,
+      "outcome_stats": {
+        "danger_count": 13,
+        "danger_rate": 18.3,
+        "opportunity_count": 3,
+        "opportunity_rate": 4.2
+      },
+      "active_danger_mode": "big_loss",
+      "analyzed_at": "2026-04-03 14:56",
+      "composite_config": {
+        "slots": {
+          "D": {
+            "sources": [
+              {
+                "mode": "big_loss",
+                "state": "D"
+              }
+            ]
+          }
+        },
+        "trade_states": {
+          "28": "B",
+          "44": "B",
+          "22": "B",
+          "41": "D",
+          "26": "B",
+          "77": "B",
+          "59": "B",
+          "73": "B",
+          "75": "D",
+          "81": "B",
+          "3": "B",
+          "39": "B",
+          "24": "D",
+          "18": "B",
+          "16": "B",
+          "9": "B",
+          "42": "B",
+          "29": "D",
+          "57": "B",
+          "15": "B",
+          "68": "D",
+          "64": "B",
+          "50": "B",
+          "61": "B",
+          "4": "B",
+          "45": "B",
+          "70": "B",
+          "8": "B",
+          "58": "B",
+          "30": "D",
+          "27": "B",
+          "11": "B",
+          "34": "B",
+          "65": "B",
+          "72": "B",
+          "13": "D",
+          "19": "D",
+          "32": "D",
+          "76": "B",
+          "53": "B",
+          "78": "B",
+          "46": "D",
+          "47": "B",
+          "17": "B",
+          "23": "B",
+          "83": "B",
+          "54": "B",
+          "67": "D",
+          "31": "D",
+          "40": "D",
+          "7": "B",
+          "52": "B",
+          "55": "B",
+          "79": "B",
+          "21": "B",
+          "62": "B",
+          "66": "B",
+          "36": "B",
+          "38": "B",
+          "56": "B",
+          "69": "B",
+          "33": "B",
+          "6": "B",
+          "60": "B",
+          "63": "B",
+          "5": "B",
+          "37": "B",
+          "14": "B",
+          "25": "B",
+          "10": "B",
+          "43": "B"
+        },
+        "state_stats": {
+          "A": {
+            "count": 0,
+            "win_rate": 0,
+            "avg_pnl": 0,
+            "total_pnl": 0,
+            "actual_danger_count": 0
+          },
+          "B": {
+            "count": 58,
+            "win_rate": 48.3,
+            "avg_pnl": 11.47,
+            "total_pnl": 665.28,
+            "actual_danger_count": 0
+          },
+          "C": {
+            "count": 0,
+            "win_rate": 0,
+            "avg_pnl": 0,
+            "total_pnl": 0,
+            "actual_danger_count": 0
+          },
+          "D": {
+            "count": 13,
+            "win_rate": 7.7,
+            "avg_pnl": -2.209,
+            "total_pnl": -28.71,
+            "actual_danger_count": 8
+          }
+        },
+        "source_analyzed_at": "2026-04-03 14:56",
+        "updated_at": "2026-04-03 14:58"
+      }
+    }
+  },
+  "strategy_id": 9,
+  "updated_at": "2026-04-03 14:56"
+}

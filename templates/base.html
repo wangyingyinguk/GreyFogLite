@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}灰雾{% endblock %} · Trading Analysis</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="{{ url_for('static', filename='js/chart-theme.js') }}"></script>
+    <script>
+    // 在页面渲染前立即设置主题，防止闪烁
+    (function(){
+        var saved = localStorage.getItem('hui-wu-theme') || 'light';
+        document.documentElement.setAttribute('data-theme', saved);
+    })();
+    </script>
+    {% block head %}{% endblock %}
+    <style>
+    /* Logo + 系统切换组 */
+    .navbar-left {
+        display: flex;
+        align-items: center;
+        gap: 0;
+        flex-shrink: 0;
+    }
+    /* 系统切换下拉 */
+    .system-switcher {
+        position: relative;
+        margin-left: 8px;
+        margin-right: 12px;
+    }
+    .system-switcher-btn {
+        background: none;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 4px 10px;
+        font-size: 0.78rem;
+        font-family: inherit;
+        font-weight: 600;
+        color: var(--text-secondary);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        transition: border-color 0.15s;
+    }
+    .system-switcher-btn:hover { border-color: var(--accent); }
+    .system-switcher-btn .arrow { font-size: 0.6rem; opacity: 0.6; }
+    .system-switcher-menu {
+        display: none;
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+        min-width: 120px;
+        z-index: 999;
+        overflow: hidden;
+    }
+    .system-switcher.open .system-switcher-menu { display: block; }
+    .system-switcher-menu a {
+        display: block;
+        padding: 8px 14px;
+        font-size: 0.82rem;
+        color: var(--text-heading);
+        text-decoration: none;
+        transition: background 0.1s;
+    }
+    .system-switcher-menu a:hover { background: var(--bg-hover); }
+    .system-switcher-menu a.current {
+        color: var(--accent);
+        font-weight: 600;
+    }
+    .nav-separator {
+        width: 1px;
+        height: 16px;
+        background: var(--border);
+        margin: 0 4px;
+        flex-shrink: 0;
+    }
+    </style>
+</head>
+<body>
+
+<!-- 导航栏 -->
+<nav class="navbar">
+    <div class="navbar-left">
+        <a href="/" class="navbar-brand">
+            <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="灰雾" class="brand-logo">
+            <span>灰雾</span>
+        </a>
+    </div>
+
+    <div class="navbar-nav">
+        <a href="/backtesting" class="nav-link {% if request.endpoint in ('backtesting', 'strategy.strategy_detail', 'group.group_detail', 'strategy.strategy_create', 'group.group_create', 'strategy.strategy_docs') %}active{% endif %}">交易策略</a>
+        <a href="{{ url_for('market.regression_analysis_page') }}" class="nav-link {% if request.endpoint == 'market.regression_analysis_page' %}active{% endif %}">市场回归</a>
+        <a href="{{ url_for('portfolio.portfolio_analysis_page') }}" class="nav-link {% if request.endpoint == 'portfolio.portfolio_analysis_page' %}active{% endif %}">组合分析</a>
+        <a href="{{ url_for('rebalance.rebalance_page') }}" class="nav-link {% if request.endpoint == 'rebalance.rebalance_page' %}active{% endif %}">动态调仓</a>
+        <a href="{{ url_for('kline.kline_page') }}" class="nav-link {% if request.endpoint == 'kline.kline_page' %}active{% endif %}">K线行情</a>
+        <a href="{{ url_for('market.market_analysis') }}" class="nav-link {% if request.endpoint == 'market.market_analysis' %}active{% endif %}">宏观周期</a>
+        <a href="{{ url_for('settings.settings_page') }}" class="nav-link {% if request.endpoint == 'settings.settings_page' %}active{% endif %}" style="font-size:0.82rem;">⚙ 设置</a>
+        <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="切换主题">🌙</button>
+    </div>
+</nav>
+
+<!-- 消息提示 -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-messages" id="flashMessages">
+    {% for category, message in messages %}
+    <div class="flash-msg {{ category }}">{{ message }}</div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<!-- 主内容 -->
+<main>
+    {% block content %}{% endblock %}
+</main>
+
+<!-- 页脚 -->
+<footer class="footer">
+    <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" style="width:14px;height:17px;vertical-align:middle;margin-right:4px;opacity:0.5;">灰雾 Trading Analysis Platform
+</footer>
+
+<script>
+// ---- 主题切换 ----
+function getTheme() {
+    return document.documentElement.getAttribute('data-theme') || 'light';
+}
+function applyThemeIcon() {
+    var btn = document.getElementById('themeToggle');
+    if (btn) btn.textContent = getTheme() === 'dark' ? '☀️' : '🌙';
+}
+function toggleTheme() {
+    var next = getTheme() === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('hui-wu-theme', next);
+    applyThemeIcon();
+    // 触发自定义事件，让各页面 ECharts 等可以响应
+    window.dispatchEvent(new CustomEvent('themeChanged', { detail: { theme: next } }));
+}
+applyThemeIcon();
+
+// ---- 消息提示自动消失 ----
+document.addEventListener('DOMContentLoaded', function() {
+    applyThemeIcon();
+    var flashBox = document.getElementById('flashMessages');
+    if (flashBox) {
+        setTimeout(function() {
+            flashBox.style.transition = 'opacity 0.4s ease';
+            flashBox.style.opacity = '0';
+            setTimeout(function() { flashBox.remove(); }, 400);
+        }, 3000);
+    }
+
+    // 点击外部关闭系统切换下拉
+    document.addEventListener('click', function(e) {
+        var sw = document.getElementById('systemSwitcher');
+        if (sw && !sw.contains(e.target)) sw.classList.remove('open');
+    });
+});
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

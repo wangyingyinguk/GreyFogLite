@@ -1,0 +1,103 @@
+{
+  "strategy_id": 11,
+  "strategy_name": "魔法师",
+  "analysis_group": "底部反转",
+  "analysis": {
+    "risk_assessment": {
+      "level": "medium",
+      "summary": "底部反转整体健康，但 BTC 日线下跌时近乎必亏（D 状态 0% 胜率）",
+      "details": [
+        "D 状态 16 笔全部亏损（0% 胜率，均 PnL -6.29%），BTC 日线下跌是底部反转的致命环境",
+        "Block 1 仅 2 个显著相关性且全部未过 FDR 校正——单指标层面的信号很弱",
+        "A 状态仅 4 笔，100% 胜率不具备统计意义"
+      ]
+    },
+    "key_findings": [
+      {
+        "type": "concern",
+        "confidence": "high",
+        "description": "D 状态（极度恐惧）16 笔全部亏损，是整个分析中最强的信号",
+        "evidence": "避险树样本外准确率 83.3%（可靠），核心特征 BTC 同期涨跌%.1D importance=0.83。D 状态 0% 胜率，均 PnL -6.29%，总 PnL -100.7%",
+        "recommendation": "将 BTC 日线走势纳入底部反转的实时监控指标。当 BTC 日线显著下跌时，底部反转信号的可信度大幅降低"
+      },
+      {
+        "type": "opportunity",
+        "confidence": "medium",
+        "description": "C 状态（恐惧）反直觉地表现最优——市场恐慌但 BTC 未崩盘是底部反转的甜区",
+        "evidence": "C 状态 15 笔，胜率 93.3%，均 PnL +9.00%，总 PnL +135.0%。贡献了全组最多的利润",
+        "recommendation": "这是底部反转的理想环境画像，但 15 笔样本的 95%CI 约 ±13pp，需要更多数据确认稳定性"
+      },
+      {
+        "type": "pattern",
+        "confidence": "medium",
+        "description": "机会树仅用 ATR/价格%.1W 一个特征即达 84.6% 准确率——高波动环境是大赢的必要条件",
+        "evidence": "ATR/价格%.1W importance=1.0，机会树正例 5 笔（6.4%）",
+        "recommendation": "周线波动率水平可作为底部反转「大赢概率」的参考指标"
+      },
+      {
+        "type": "anomaly",
+        "confidence": "low",
+        "description": "Block 1 与 Block 2 交叉验证一致率 0%——两个分析维度发现的特征完全不重叠",
+        "evidence": "Block 1: 量价背离.1W、RSI 变化率.1D；Block 2: BTC 同期涨跌%.1D、真实波幅比.4H、ATR/价格%.1W。零重叠",
+        "recommendation": "不视为矛盾——Block 1 看 ETH 自身动量，Block 2 看系统性环境，是不同维度。但 Block 1 在 78 笔样本下统计功效不足，其发现的置信度低于 Block 2"
+      }
+    ],
+    "environment_profile": {
+      "favorable": "C 状态（恐惧）：市场有恐慌情绪但 BTC 未出现系统性崩盘。高周线波动率（ATR/价格%.1W 处于高位）。这是底部反转的甜区——ETH 跌到技术底部触发入场信号，同时系统性风险可控，反弹概率高",
+      "hostile": "D 状态（极度恐惧）：BTC 日线显著下跌时，底部反转几乎必亏。避险树以 83.3% 的样本外准确率确认了这一点。BTC 在跌意味着整个市场还没见底，ETH 的底部信号是假信号",
+      "interpretation": "底部反转的本质是抄底，成功的前提是「底」确实存在。BTC 日线走势是判断系统性底部是否成立的关键参照——BTC 下跌时 ETH 的技术底部可能只是下跌中继。反之，BTC 企稳或市场恐慌但未崩盘时，ETH 的底部信号可信度大幅提升"
+    },
+    "cognition_check": {
+      "aligned": [
+        "BTC 系统冲击对 ETH 的传导效应——Skill §关键脆弱性中标注为 🟡，数据确认了这一机制",
+        "高波动环境有利于底部反转——与 Skill 中 ETH 波动率优势的认知一致",
+        "底部反转组 76.7% 基准胜率，与策略 3 的 75.9% WR 匹配"
+      ],
+      "contradicted": [
+        "BTC 冲击的严重度被低估：Skill 标注为 🟡（中），但数据显示在底部反转中 D 状态 0% 胜率——应上调为 🔴（高），至少在底部反转子策略中"
+      ],
+      "new_insight": [
+        "C 状态（市场恐慌但 BTC 未崩盘）是底部反转的最佳环境——Skill 中未记录此正向环境画像",
+        "底部反转的命运几乎完全取决于 BTC 当天走势，ETH 自身指标的解释力很弱（Block 1 无 FDR 通过）"
+      ]
+    },
+    "cross_validation_insight": "Block 1 与 Block 2 一致率 0%，但这不是矛盾而是维度差异。Block 1 关注 ETH 自身动量（量价背离、RSI 变化率），Block 2 关注系统性环境（BTC 走势、波动率水平）。在 78 笔样本下，Block 1 的统计功效不足（仅 2 个显著特征且均未过 FDR），Block 2 的避险树反而更可信（样本外 83.3%）。建议以 Block 2 的发现为主要决策依据，Block 1 仅作参考",
+    "overall_assessment": "底部反转整体是健康的利润来源（76.7% 胜率），但存在一个明确的致命环境：BTC 日线下跌时几乎必亏。好消息是避险树可靠（样本外 83.3%），这个危险信号是可以监控的。C 状态的优异表现（93.3% WR）是一个令人振奋但需要更多数据确认的正向发现。",
+    "follow_up_hypotheses": [
+      {
+        "hypothesis": "当 BTC 日线涨跌% ≤ 某阈值（避险树分裂点）时，底部反转胜率将显著低于基准 76.7%，可能接近 0%",
+        "verification": "提取避险树的具体分裂阈值，在未来 20+ 笔底部反转交易中跟踪验证"
+      },
+      {
+        "hypothesis": "C 状态的 93.3% 胜率在样本量翻倍后（30+ 笔）仍能维持在 80% 以上",
+        "verification": "持续积累 C 状态交易样本，每新增 10 笔重新评估"
+      },
+      {
+        "hypothesis": "周线 ATR/价格% 处于高位（>某阈值）时，底部反转的大赢概率显著高于低位时",
+        "verification": "提取机会树分裂阈值，按阈值分组比较盈亏分布"
+      }
+    ],
+    "data_sufficiency": {
+      "sample_size_assessment": "78 笔决策处于统计分析的下限。Block 2 的 ABCD 分类在这个样本量下尚可，但 Block 1 的相关性分析统计功效不足。A 状态仅 4 笔，任何基于 A 状态的结论都不可信",
+      "high_confidence_conclusions": [
+        "D 状态（BTC 日线下跌）对底部反转有毁灭性影响（16 笔，0% WR，避险树样本外 83.3%）",
+        "底部反转整体是高胜率子策略（78 笔，76.7% WR）"
+      ],
+      "low_confidence_flags": [
+        "C 状态的 93.3% 胜率需要更多样本确认（仅 15 笔）",
+        "A 状态的 100% 胜率无统计意义（仅 4 笔）",
+        "Block 1 的两个显著相关性均未过 FDR，可能是假阳性",
+        "机会树（ATR/价格%.1W）的正例仅 5 笔，大赢条件需要更多样本验证"
+      ]
+    }
+  },
+  "meta": {
+    "model": "gehrman-manual-v1",
+    "prompt_length": 0,
+    "response_length": 0,
+    "note": "格尔曼手工分析，基于四层递进框架（数据事实→模式识别→认知校验→行动建议）",
+    "outcome_overrides": {},
+    "danger_mode": ""
+  },
+  "created_at": "2026-03-17 21:59:06"
+}

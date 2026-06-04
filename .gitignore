@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# 环境变量（含代理 / Telegram token）
+.env
+
+# macOS
+.DS_Store
+
+# 大文件缓存：K线 SQLite，可在「设置」页重新同步
+data/kline_cache.db
+
+# 自动重算的报告快照（每次打开策略详情页重新生成，避免污染 git）
+data/reports/

@@ -1,0 +1,381 @@
+[
+  {
+    "name": "值夜者",
+    "version": "V3.0.3",
+    "initial_capital": 1000.0,
+    "leverage": 2.5,
+    "timeframe": "5m",
+    "description": "",
+    "trade_list_file": "值夜者_V3.0.3_20260225_101906.xlsx",
+    "report_file": "report_值夜者_V3.0.3_20260603_165827.json",
+    "trade_count": 1626,
+    "decision_count": 1058,
+    "date_range_start": "2020-01-03",
+    "date_range_end": "2026-02-24",
+    "created_at": "2026-02-25 09:21:16",
+    "win_rate": 89.04,
+    "profit_loss_ratio": 0.5,
+    "yearly_return_min": 55.64,
+    "yearly_return_max": 952.59,
+    "yearly_return_ytd": 8.7,
+    "id": 7,
+    "strategy_type": "mean_reversion",
+    "design_goal": "捕捉XRP从近期高点完成较大回撤后的均值回归，适合宽幅震荡",
+    "sub_strategy_config": {
+      "策略1": {
+        "type": "均值回归",
+        "analysis_group": "高位回撤"
+      },
+      "策略2": {
+        "type": "均值回归",
+        "analysis_group": "高位回撤"
+      },
+      "策略3": {
+        "type": "均值回归",
+        "analysis_group": "高位回撤"
+      }
+    },
+    "loss_mode": "big_loss",
+    "pair": "XRP-USDT",
+    "market_type": "swap",
+    "data_timezone": "UTC+8"
+  },
+  {
+    "name": "冒险家",
+    "version": "V3.0.2",
+    "initial_capital": 1000.0,
+    "leverage": 4.0,
+    "timeframe": "5m",
+    "strategy_type": "mean_reversion",
+    "default_analysis_group": "急跌回归",
+    "description": "",
+    "trade_list_file": "冒险家_V3.0.2_20260226_153342.xlsx",
+    "report_file": "report_冒险家_V3.0.2_20260424_112309.json",
+    "trade_count": 4988,
+    "decision_count": 2999,
+    "date_range_start": "2020-07-10",
+    "date_range_end": "2026-02-24",
+    "created_at": "2026-02-26 15:33:45",
+    "win_rate": 95.9,
+    "profit_loss_ratio": 0.12,
+    "yearly_return_min": 11.61,
+    "yearly_return_max": 666.17,
+    "yearly_return_ytd": 5.01,
+    "id": 12,
+    "design_goal": "捕捉DOGE短期急速下跌后的均值回归，适合窄幅震荡",
+    "loss_mode": "streak",
+    "pair": "DOGE-USDT",
+    "market_type": "swap",
+    "data_timezone": "UTC+8",
+    "group_danger_modes": {
+      "全部": "big_loss",
+      "急跌回归": "big_loss"
+    }
+  },
+  {
+    "name": "大富翁-合约",
+    "version": "V1.0.5",
+    "initial_capital": 1000.0,
+    "leverage": 1.0,
+    "timeframe": "4H",
+    "description": "",
+    "trade_list_file": "大富翁-合约_V1.0.5_20260225_103122.xlsx",
+    "report_file": "report_大富翁-合约_V1.0.5_20260403_153025.json",
+    "trade_count": 103,
+    "decision_count": 84,
+    "date_range_start": "2018-11-19",
+    "date_range_end": "2026-02-25",
+    "created_at": "2026-02-25 09:57:49",
+    "win_rate": 46.43,
+    "profit_loss_ratio": 8.7,
+    "yearly_return_min": -1.49,
+    "yearly_return_max": 318.56,
+    "yearly_return_ytd": -2.16,
+    "id": 9,
+    "strategy_type": "trend_following",
+    "design_goal": "1.核心目标：捕捉BTC周期性大趋势；2.补充目标：大级别抄底；3.严格止损",
+    "sub_strategy_config": {
+      "抄底": {
+        "type": "均值回归",
+        "goal": "辅助策略：大级别抄底",
+        "analysis_group": "底部抄底"
+      },
+      "突破": {
+        "type": "趋势捕捉",
+        "goal": "主策略：捕捉BTC周期性大趋势",
+        "analysis_group": "趋势突破"
+      }
+    },
+    "loss_mode": "streak",
+    "pair": "BTC-USDT",
+    "market_type": "swap",
+    "data_timezone": "UTC+8",
+    "group_danger_modes": {
+      "趋势突破": "big_loss"
+    }
+  },
+  {
+    "name": "大富翁-现货",
+    "version": "V1.0.5",
+    "initial_capital": 1000.0,
+    "leverage": 1.0,
+    "timeframe": "4H",
+    "description": "",
+    "trade_list_file": "大富翁-现货_V1.0.5_20260225_102550.xlsx",
+    "report_file": "report_大富翁-现货_V1.0.5_20260414_102441.json",
+    "trade_count": 109,
+    "decision_count": 83,
+    "date_range_start": "2018-11-19",
+    "date_range_end": "2026-02-25",
+    "created_at": "2026-02-25 09:59:48",
+    "win_rate": 50.6,
+    "profit_loss_ratio": 8.15,
+    "yearly_return_min": 1.94,
+    "yearly_return_max": 332.44,
+    "yearly_return_ytd": -2.25,
+    "id": 10,
+    "strategy_type": "trend_following",
+    "design_goal": "1.核心目标：捕捉BTC周期性大趋势；2.补充目标：大级别抄底；3.现货，抄底交易不止损",
+    "sub_strategy_config": {
+      "抄底": {
+        "type": "均值回归",
+        "goal": "辅助策略：大级别抄底",
+        "analysis_group": "底部抄底"
+      },
+      "突破": {
+        "type": "趋势捕捉",
+        "goal": "主策略：捕捉BTC周期性大趋势",
+        "analysis_group": "趋势突破"
+      }
+    },
+    "loss_mode": "streak",
+    "pair": "BTC-USDT",
+    "market_type": "spot",
+    "data_timezone": "UTC+8",
+    "group_danger_modes": {
+      "趋势突破": "big_loss"
+    }
+  },
+  {
+    "name": "魔法师",
+    "version": "V1.0.8",
+    "initial_capital": 1000.0,
+    "leverage": 1.0,
+    "timeframe": "4H",
+    "description": "",
+    "trade_list_file": "魔法师_V1.0.8_20260225_101809.xlsx",
+    "report_file": "report_魔法师_V1.0.8_20260527_104849.json",
+    "trade_count": 249,
+    "decision_count": 249,
+    "date_range_start": "2018-09-02",
+    "date_range_end": "2026-02-14",
+    "created_at": "2026-02-25 10:18:09",
+    "win_rate": 47.79,
+    "profit_loss_ratio": 2.56,
+    "yearly_return_min": 10.93,
+    "yearly_return_max": 183.66,
+    "yearly_return_ytd": -5.19,
+    "id": 11,
+    "strategy_type": "trend_following",
+    "design_goal": "捕捉ETH的2-5天小级别趋势",
+    "sub_strategy_config": {
+      "策略1": {
+        "type": "趋势捕捉",
+        "goal": "底部修复后反转",
+        "analysis_group": "底部反转"
+      },
+      "策略1-长下影线": {
+        "type": "趋势捕捉",
+        "goal": "底部修复后反转",
+        "analysis_group": "底部反转"
+      },
+      "策略2": {
+        "type": "趋势捕捉",
+        "goal": "短期横盘后突破",
+        "analysis_group": "横盘突破"
+      },
+      "策略3": {
+        "type": "趋势捕捉",
+        "goal": "短暂探底后反转",
+        "analysis_group": "底部反转"
+      }
+    },
+    "loss_mode": "streak",
+    "pair": "ETH-USDT",
+    "market_type": "spot",
+    "data_timezone": "UTC+8",
+    "group_danger_modes": {
+      "底部反转": "big_loss",
+      "横盘突破": "big_loss"
+    }
+  },
+  {
+    "name": "破晓",
+    "version": "V4.02",
+    "initial_capital": 1000.0,
+    "leverage": 2.0,
+    "timeframe": "5m",
+    "description": "",
+    "trade_list_file": "破晓_V4.02_20260217_191003.xlsx",
+    "report_file": "report_破晓_V4.02_20260324_210800.json",
+    "trade_count": 1802,
+    "decision_count": 1092,
+    "date_range_start": "2019-09-09",
+    "date_range_end": "2026-02-17",
+    "created_at": "2026-02-16 09:17:09",
+    "win_rate": 83.7,
+    "profit_loss_ratio": 0.46,
+    "yearly_return_min": 18.13,
+    "yearly_return_max": 914.51,
+    "yearly_return_ytd": -9.71,
+    "id": 6,
+    "loss_mode": "big_loss",
+    "strategy_type": "mean_reversion",
+    "design_goal": "",
+    "pair": "BTC-USDT",
+    "market_type": "swap",
+    "data_timezone": "UTC+8"
+  },
+  {
+    "name": "魔法师",
+    "version": "V1.0.9",
+    "pair": "ETH-USDT",
+    "market_type": "spot",
+    "data_timezone": "UTC+8",
+    "initial_capital": 1000.0,
+    "leverage": 1.0,
+    "timeframe": "4H",
+    "strategy_type": "trend_following",
+    "description": "",
+    "trade_list_file": "魔法师_V1.0.91_20260414_100134.xlsx",
+    "report_file": "report_魔法师_V1.0.9_20260417_122229.json",
+    "trade_count": 188,
+    "decision_count": 188,
+    "date_range_start": "2020-01-27",
+    "date_range_end": "2026-04-14",
+    "created_at": "2026-04-14 10:01:34",
+    "win_rate": 48.94,
+    "profit_loss_ratio": 2.87,
+    "yearly_return_min": 25.55,
+    "yearly_return_max": 194.95,
+    "yearly_return_ytd": 14.48,
+    "design_goal": "捕捉ETH的2-5天小级别趋势",
+    "loss_mode": "streak",
+    "id": 15
+  },
+  {
+    "name": "魔法师",
+    "version": "V1.0.9-扰动测试",
+    "pair": "ETH-USDT",
+    "market_type": "spot",
+    "data_timezone": "UTC+8",
+    "initial_capital": 1000.0,
+    "leverage": 1.0,
+    "timeframe": "4H",
+    "strategy_type": "trend_following",
+    "description": "",
+    "trade_list_file": "魔法师_V1.0.9-扰动测试_20260414_114731.xlsx",
+    "report_file": "report_魔法师_V1.0.9-扰动测试_20260416_134242.json",
+    "trade_count": 188,
+    "decision_count": 188,
+    "date_range_start": "2020-01-27",
+    "date_range_end": "2026-04-14",
+    "created_at": "2026-04-14 10:53:08",
+    "win_rate": 48.94,
+    "profit_loss_ratio": 2.87,
+    "yearly_return_min": 25.55,
+    "yearly_return_max": 194.95,
+    "yearly_return_ytd": 14.37,
+    "design_goal": "捕捉ETH的2-5天小级别趋势",
+    "loss_mode": "streak",
+    "id": 16
+  },
+  {
+    "name": "魔法师（多空双向）",
+    "version": "V1.1.0",
+    "pair": "ETH-USDT",
+    "market_type": "swap",
+    "data_timezone": "UTC+8",
+    "initial_capital": 1000.0,
+    "leverage": 1.5,
+    "timeframe": "4H",
+    "strategy_type": "trend_following",
+    "description": "",
+    "trade_list_file": "魔法师（多空双向）_V1.1.0_20260416_164312.xlsx",
+    "report_file": "report_魔法师（多空双向）_V1.1.0_20260417_122350.json",
+    "trade_count": 295,
+    "decision_count": 295,
+    "date_range_start": "2020-01-27",
+    "date_range_end": "2026-04-16",
+    "created_at": "2026-04-16 14:51:09",
+    "win_rate": 55.59,
+    "profit_loss_ratio": 2.15,
+    "yearly_return_min": 60.45,
+    "yearly_return_max": 914.19,
+    "yearly_return_ytd": 30.75,
+    "design_goal": "捕捉ETH的2-5天小级别趋势",
+    "loss_mode": "streak",
+    "id": 17,
+    "sub_strategy_config": {
+      "策略1-底部反弹": {
+        "analysis_group": "做多-底部反转"
+      },
+      "策略1-插针放量": {
+        "analysis_group": "做多-底部反转"
+      },
+      "策略2": {
+        "analysis_group": "做多-突破"
+      },
+      "策略3": {
+        "analysis_group": "做多-中位反转"
+      },
+      "策略4": {
+        "analysis_group": "做空"
+      }
+    }
+  },
+  {
+    "name": "魔法师V1.1.1",
+    "version": "V1.1.1",
+    "pair": "ETH-USDT",
+    "market_type": "swap",
+    "data_timezone": "UTC+8",
+    "initial_capital": 1000.0,
+    "leverage": 1.5,
+    "timeframe": "4H",
+    "strategy_type": "hybrid",
+    "description": "",
+    "trade_list_file": "魔法师_V1.1.1_20260417_140608.xlsx",
+    "report_file": "report_魔法师V1.1.1_V1.1.1_20260424_094432.json",
+    "trade_count": 287,
+    "decision_count": 287,
+    "date_range_start": "2020-01-27",
+    "date_range_end": "2026-04-17",
+    "created_at": "2026-04-17 12:19:38",
+    "win_rate": 48.78,
+    "profit_loss_ratio": 3.14,
+    "yearly_return_min": 63.58,
+    "yearly_return_max": 1115.85,
+    "yearly_return_ytd": 16.03,
+    "design_goal": "捕捉ETH的2-5天小级别趋势",
+    "loss_mode": "streak",
+    "id": 18,
+    "sub_strategy_config": {
+      "策略1-底部反弹": {
+        "analysis_group": "做多-修复反弹"
+      },
+      "策略1-插针放量": {
+        "analysis_group": "做多-修复反弹"
+      },
+      "策略2": {
+        "analysis_group": "做多-横盘突破"
+      },
+      "策略3": {
+        "analysis_group": "做多-急跌反弹"
+      },
+      "策略4": {
+        "analysis_group": "做空"
+      }
+    }
+  }
+]

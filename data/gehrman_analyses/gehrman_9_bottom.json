@@ -1,0 +1,60 @@
+{
+  "strategy_id": 9,
+  "strategy_name": "大富翁-合约",
+  "analysis_group": "底部抄底",
+  "analysis": {
+    "data_sufficiency": {
+      "sample_size_assessment": "仅 13 笔决策，远低于统计分析的最低要求。Block 1 零显著相关，避险树/机会树均无法建模。本分析仅作定性描述。",
+      "high_confidence_conclusions": [
+        "样本不足以做任何可靠的统计推断——13 笔中 1 笔巨亏、2 笔高浮亏、1 笔大赢家"
+      ],
+      "low_confidence_flags": [
+        "所有结论均处于极低置信度，需等待更多交易积累后重新分析"
+      ]
+    },
+    "risk_assessment": {
+      "level": "low",
+      "summary": "底部抄底是周期启动器而非盈利引擎（Skill 已确认），仅贡献 3% 利润。13 笔样本无法进行回归分析，但策略设计本身已包含 20% 止损兜底",
+      "details": [
+        "13 笔中 76.9% 胜率（Skill 记录），利润贡献仅 3%——抄底的价值不在于自身盈利，而在于解锁突破子策略",
+        "样本量不足以建立任何环境模型——Block 1/2/3 全部为空",
+        "策略设计已有风控（合约版 20% 止损），回归分析无法提供额外信息"
+      ]
+    },
+    "key_findings": [
+      {
+        "type": "pattern",
+        "confidence": "low",
+        "description": "样本不足，无法分析。底部抄底的回归分析需等待更多交易积累",
+        "evidence": "13 笔决策，0 个显著相关，0 个树模型，0 个 ABCD 状态",
+        "recommendation": "暂不对底部抄底做任何环境过滤。策略自带的 20% 止损已经是足够的风控。未来积累 50+ 笔后可重新分析"
+      }
+    ],
+    "environment_profile": {
+      "favorable": "数据不足，无法判断",
+      "hostile": "数据不足，无法判断",
+      "interpretation": "底部抄底触发条件本身已是极端市场环境（BTC 投降区），触发频率极低（6.1 年仅 13 笔）。这类事件天然缺乏统计样本，环境分析不适用"
+    },
+    "cognition_check": {
+      "aligned": [
+        "Skill 确认「抄底不是盈利引擎——它是周期启动器」，回归分析无法为 13 笔数据提供额外洞见，与认知一致"
+      ],
+      "contradicted": [],
+      "new_insight": [
+        "无。样本不足时不强行产出洞见是纪律"
+      ]
+    },
+    "cross_validation_insight": "全部为空。13 笔样本低于回归引擎的最低建模要求",
+    "overall_assessment": "底部抄底不需要回归分析——它是周期触发器，不是独立盈利模块。13 笔样本无法产出可靠结论。合约版 20% 止损已是充分的风控设计",
+    "follow_up_hypotheses": []
+  },
+  "meta": {
+    "model": "gehrman-manual-v1",
+    "prompt_length": 0,
+    "response_length": 0,
+    "note": "格尔曼手工分析，基于四层递进框架",
+    "outcome_overrides": {},
+    "danger_mode": "big_loss"
+  },
+  "created_at": "2026-03-18 10:14:02"
+}

@@ -1,0 +1,356 @@
+{
+  "id": "rb_10_mean_reversion_1772190762",
+  "strategy_id": 10,
+  "strategy_name": "大富翁-现货",
+  "strategy_version": "V1.0.5",
+  "profile_key": "mean_reversion",
+  "profile_label": "均值回归",
+  "created_at": "2026-02-27 19:12",
+  "total_decisions": 83,
+  "matched_decisions": 78,
+  "adjustments": {
+    "1": {
+      "scenario": "unmatched",
+      "position_pct": 100
+    },
+    "2": {
+      "scenario": "unmatched",
+      "position_pct": 100
+    },
+    "3": {
+      "scenario": "unmatched",
+      "position_pct": 100
+    },
+    "4": {
+      "scenario": "unmatched",
+      "position_pct": 100
+    },
+    "5": {
+      "scenario": "unmatched",
+      "position_pct": 100
+    },
+    "6": {
+      "scenario": "extreme_vol",
+      "position_pct": 20
+    },
+    "7": {
+      "scenario": "high_vol_range",
+      "position_pct": 80
+    },
+    "8": {
+      "scenario": "extreme_vol",
+      "position_pct": 20
+    },
+    "9": {
+      "scenario": "extreme_vol",
+      "position_pct": 20
+    },
+    "10": {
+      "scenario": "extreme_vol",
+      "position_pct": 20
+    },
+    "11": {
+      "scenario": "extreme_vol",
+      "position_pct": 20
+    },
+    "12": {
+      "scenario": "extreme_vol",
+      "position_pct": 20
+    },
+    "13": {
+      "scenario": "normal_bull",
+      "position_pct": 80
+    },
+    "14": {
+      "scenario": "normal_bull",
+      "position_pct": 80
+    },
+    "15": {
+      "scenario": "normal_bull",
+      "position_pct": 80
+    },
+    "16": {
+      "scenario": "normal_bull",
+      "position_pct": 80
+    },
+    "17": {
+      "scenario": "high_vol_trend",
+      "position_pct": 60
+    },
+    "18": {
+      "scenario": "high_vol_trend",
+      "position_pct": 60
+    },
+    "19": {
+      "scenario": "extreme_vol",
+      "position_pct": 20
+    },
+    "20": {
+      "scenario": "high_vol_trend",
+      "position_pct": 60
+    },
+    "21": {
+      "scenario": "normal_bull",
+      "position_pct": 80
+    },
+    "22": {
+      "scenario": "high_vol_trend",
+      "position_pct": 60
+    },
+    "23": {
+      "scenario": "extreme_vol",
+      "position_pct": 20
+    },
+    "24": {
+      "scenario": "extreme_vol",
+      "position_pct": 20
+    },
+    "25": {
+      "scenario": "extreme_vol",
+      "position_pct": 20
+    },
+    "26": {
+      "scenario": "extreme_vol",
+      "position_pct": 20
+    },
+    "27": {
+      "scenario": "extreme_vol",
+      "position_pct": 20
+    },
+    "28": {
+      "scenario": "normal_range",
+      "position_pct": 100
+    },
+    "29": {
+      "scenario": "normal_bear",
+      "position_pct": 80
+    },
+    "30": {
+      "scenario": "normal_range",
+      "position_pct": 100
+    },
+    "31": {
+      "scenario": "normal_range",
+      "position_pct": 100
+    },
+    "32": {
+      "scenario": "high_vol_range",
+      "position_pct": 80
+    },
+    "33": {
+      "scenario": "high_vol_range",
+      "position_pct": 80
+    },
+    "34": {
+      "scenario": "high_pressure",
+      "position_pct": 50
+    },
+    "35": {
+      "scenario": "normal_bull",
+      "position_pct": 80
+    },
+    "36": {
+      "scenario": "high_vol_range",
+      "position_pct": 80
+    },
+    "37": {
+      "scenario": "normal_bull",
+      "position_pct": 80
+    },
+    "38": {
+      "scenario": "high_vol_range",
+      "position_pct": 80
+    },
+    "39": {
+      "scenario": "extreme_vol",
+      "position_pct": 20
+    },
+    "40": {
+      "scenario": "extreme_vol",
+      "position_pct": 20
+    },
+    "41": {
+      "scenario": "high_vol_trend",
+      "position_pct": 60
+    },
+    "42": {
+      "scenario": "normal_bull",
+      "position_pct": 80
+    },
+    "43": {
+      "scenario": "normal_bull",
+      "position_pct": 80
+    },
+    "44": {
+      "scenario": "extreme_vol",
+      "position_pct": 20
+    },
+    "45": {
+      "scenario": "extreme_vol",
+      "position_pct": 20
+    },
+    "46": {
+      "scenario": "high_vol_trend",
+      "position_pct": 60
+    },
+    "47": {
+      "scenario": "normal_bear",
+      "position_pct": 80
+    },
+    "48": {
+      "scenario": "extreme_vol",
+      "position_pct": 20
+    },
+    "49": {
+      "scenario": "high_vol_trend",
+      "position_pct": 60
+    },
+    "50": {
+      "scenario": "extreme_vol",
+      "position_pct": 20
+    },
+    "51": {
+      "scenario": "extreme_vol",
+      "position_pct": 20
+    },
+    "52": {
+      "scenario": "normal_range",
+      "position_pct": 100
+    },
+    "53": {
+      "scenario": "ultra_low_vol",
+      "position_pct": 60
+    },
+    "54": {
+      "scenario": "normal_bull",
+      "position_pct": 80
+    },
+    "55": {
+      "scenario": "extreme_vol",
+      "position_pct": 20
+    },
+    "56": {
+      "scenario": "high_vol_range",
+      "position_pct": 80
+    },
+    "57": {
+      "scenario": "high_vol_range",
+      "position_pct": 80
+    },
+    "58": {
+      "scenario": "high_vol_range",
+      "position_pct": 80
+    },
+    "59": {
+      "scenario": "ultra_low_vol",
+      "position_pct": 60
+    },
+    "60": {
+      "scenario": "normal_bull",
+      "position_pct": 80
+    },
+    "61": {
+      "scenario": "ultra_low_vol",
+      "position_pct": 60
+    },
+    "62": {
+      "scenario": "normal_bull",
+      "position_pct": 80
+    },
+    "63": {
+      "scenario": "ultra_low_vol",
+      "position_pct": 60
+    },
+    "64": {
+      "scenario": "normal_bull",
+      "position_pct": 80
+    },
+    "65": {
+      "scenario": "normal_range",
+      "position_pct": 100
+    },
+    "66": {
+      "scenario": "normal_bull",
+      "position_pct": 80
+    },
+    "67": {
+      "scenario": "ultra_low_vol",
+      "position_pct": 60
+    },
+    "68": {
+      "scenario": "normal_bear",
+      "position_pct": 80
+    },
+    "69": {
+      "scenario": "normal_bull",
+      "position_pct": 80
+    },
+    "70": {
+      "scenario": "ultra_low_vol",
+      "position_pct": 60
+    },
+    "71": {
+      "scenario": "ultra_low_vol",
+      "position_pct": 60
+    },
+    "72": {
+      "scenario": "normal_bull",
+      "position_pct": 80
+    },
+    "73": {
+      "scenario": "extreme_vol",
+      "position_pct": 20
+    },
+    "74": {
+      "scenario": "normal_bull",
+      "position_pct": 80
+    },
+    "75": {
+      "scenario": "normal_bull",
+      "position_pct": 80
+    },
+    "76": {
+      "scenario": "extreme_vol",
+      "position_pct": 20
+    },
+    "77": {
+      "scenario": "high_vol_range",
+      "position_pct": 80
+    },
+    "78": {
+      "scenario": "ultra_low_vol",
+      "position_pct": 60
+    },
+    "79": {
+      "scenario": "extreme_vol",
+      "position_pct": 20
+    },
+    "80": {
+      "scenario": "high_vol_range",
+      "position_pct": 80
+    },
+    "81": {
+      "scenario": "ultra_low_vol",
+      "position_pct": 60
+    },
+    "82": {
+      "scenario": "high_vol_trend",
+      "position_pct": 60
+    },
+    "83": {
+      "scenario": "high_pressure",
+      "position_pct": 50
+    }
+  },
+  "scenario_labels": {
+    "liquidity_crisis": "流动性危机",
+    "extreme_vol": "极端波动",
+    "high_pressure": "高压环境",
+    "high_vol_trend": "高波趋势",
+    "high_vol_range": "高波震荡",
+    "ultra_low_vol": "低波静默",
+    "normal_bull": "正常上行",
+    "normal_bear": "正常下行",
+    "normal_range": "正常盘整"
+  }
+}

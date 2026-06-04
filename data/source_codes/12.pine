@@ -1,0 +1,767 @@
+//@version=6
+strategy("冒险家V3.0.2(上线版)-合约", overlay=true,
+         default_qty_type=strategy.percent_of_equity,  // 订单数量类型为权益百分比
+         default_qty_value=100,  // 订单数量为100%权益
+         pyramiding=10,          // 加仓次数为10次
+         initial_capital=10000000, // 初始资金10000000
+         currency=currency.USDT, // 货币为USDT
+         commission_type=strategy.commission.percent, // 手续费类型为百分比
+         commission_value=0.04) // 手续费0.04%（单向）
+
+//========================== 策略表现 ==============================
+
+// 时间框架: 5分钟
+// 年化收益率: 30% - 100%
+// 推荐杠杆: 4X
+// 最大抗单浮亏: 25年10月11日-135%
+
+//========================== 参数设置 ==============================
+
+g0 = "回测时间"
+g1 = "启动设置"
+g2 = "止盈止损设置"
+g3 = "入场条件设置"
+g5 = "入场过滤设置"
+g6 = "补仓条件设置"
+g7 = "出场条件设置"
+g10 = "交易区域一"
+g11 = "交易区域二"
+g12 = "交易基准线"
+g13 = "固定参数"
+
+// 回测时间参数设置
+input_backtest_enabled = input.bool(false, "启用回测时间范围", group=g0)
+input_start_time = input.time(timestamp("2025-02-18"), "回测开始时间", group=g0)
+input_end_time = input.time(timestamp("2099-12-31"), "回测结束时间", group=g0)
+
+// 启动设置
+strategy_name = input.string("合约", "策略标识", group=g1, inline = "start")
+input_initial_capital = input.float(1000, "本金", minval=0, maxval=1000000, step=1000,group=g1,inline = "start")
+input_trade_fees = input.float(0.0004, "费率", minval=0, maxval=1,group=g1,inline = "start")
+input_capital_ratio = input.float(1, "凯利仓位", minval=0, maxval=1, step=0.1,group=g1,inline = "capital")
+input_leverage_ratio = input.float(4, "杠杆",minval=1, step=0.5, group=g1,inline = "capital")
+input_stop_loss = input.float(1, "止损", minval=0.0, step=0.1, group=g1, inline="capital")
+
+// 入场条件设置
+lookback_bars_one = input.int(6, "条件1：BARS", minval=1, group=g3, inline="one")
+lookback_bars_two = input.int(3, "条件2：BARS", minval=1, group=g3, inline="two")
+drop_percent_one = input.float(3.0, "跌幅", minval=0.0, step=1, group=g3, inline="one")
+drop_percent_two = input.float(2.0, "跌幅", minval=0.0, step=1, group=g3, inline="two")
+
+// 入场提频设置
+safe_enter_factor = input.float(1, "安全入场系数", minval=0, step=0.1, group=g3, inline = "safe")
+ema_length = input.int(60, "EMA", minval=1, step=1, group=g3, inline="safe")
+
+// 入场过滤设置
+single_bar_overbought_switch = input.bool(true, "5分钟K线超涨:", group=g5, inline="overbought1")
+single_bar_overbought_lookback = input.int(5, "BARS", minval=1, step=1, group=g5, inline="overbought1")
+single_bar_overbought_threshold = input.float(2.0, "涨幅(%)>=", minval=0.1, step=0.1, group=g5, inline="overbought1")
+single_bar_oversold_switch = input.bool(true, "5分钟K线超跌:", group=g5, inline="oversold1")
+single_bar_oversold_lookback = input.int(5, "BARS", minval=1, step=1, group=g5, inline="oversold1")
+single_bar_oversold_threshold = input.float(2.0, "跌幅(%)>=", minval=0.1, step=0.1, group=g5, inline="oversold1")
+
+// 补仓条件设置
+tail_risk_protection = input.bool(true, "右侧兜底信号：", group=g6, inline="protect")
+rsi_timeframe = input.string("60", "RSI周期", group=g6, inline="protect")
+rsi_threshold = input.float(30, "超卖区间", minval=0.0, step=0.1, group=g6, inline="protect")
+holding_bars_gap = input.int(3, "最小补仓时间间隔：区域一", minval=1, step=1, group=g6, inline="gap")
+sec_holding_bars_gap = input.int(5, "区域二", minval=1, step=1, group=g6, inline="gap")
+rollback_offset = input.float(0.05, "右侧兜底信号未出现时，兜底单根据偏移量计算回撤", minval=0.0, step=0.001, group=g6, inline="offset")
+
+// 卖出条件设置
+strong_rise_sell_switch = input.bool(true, "超涨:", group=g7, inline="sell1")
+strong_rise_sell_lookback = input.int(1, "BARS", minval=1, step=1, group=g7, inline="sell1")
+strong_rise_sell_threshold = input.float(1, "涨幅", minval=0.1, step=0.1, group=g7, inline="sell1")
+strong_rise_sell_profit = input.string("是", "回本", options=["是", "否"], group=g7, inline="sell1")
+
+holding_decay_sell_switch_1 = input.bool(true, "1-2单持仓衰减:", group=g7, inline="sell3")
+holding_decay_sell_lookback_1 = input.int(72, "BARS", minval=1, step=1, group=g7, inline="sell3")
+
+holding_decay_sell_switch_2 = input.bool(true, "3-5单持仓衰减:", group=g7, inline="sell4")
+holding_decay_sell_lookback_2 = input.int(60, "BARS", minval=1, step=1, group=g7, inline="sell4")
+
+holding_decay_sell_switch_3 = input.bool(true, "6-8单持仓衰减:", group=g7, inline="sell5")
+holding_decay_sell_lookback_3 = input.int(6, "BARS", minval=1, step=1, group=g7, inline="sell5")
+
+// 交易区域1——仓位参数
+qty_ratio_one = input.float(0.02, "第一单：仓位", step=0.1, group=g10, inline="第一单")
+qty_ratio_two = input.float(0.07, "第二单：仓位", step=0.1, group=g10, inline="第二单") 
+qty_ratio_three = input.float(0.07, "第三单：仓位", step=0.1, group=g10, inline="第三单") 
+qty_ratio_four = input.float(0.08, "第四单：仓位", step=0.1, group=g10, inline="第四单") 
+qty_ratio_five = input.float(0.08, "第五单：仓位", step=0.1, group=g10, inline="第五单") 
+
+// 交易区域1——ATR参数
+atr_mult_one = input.float(1.3, "ATR", minval=0.1, step=1, group=g10, inline="第一单")
+atr_mult_two = input.float(1.5, "ATR", minval=0.1, step=1, group=g10, inline="第二单")
+atr_mult_three = input.float(3.0, "ATR", minval=0.1, step=1, group=g10, inline="第三单")
+atr_mult_four = input.float(3.0, "ATR", minval=0.1, step=1, group=g10, inline="第四单")
+atr_mult_five = input.float(4.0, "ATR", minval=0.1, step=1, group=g10, inline="第五单")
+
+// 交易区域1——回撤参数
+rollback_rate_one = input.float(1, "回撤", minval=0.0, step=0.001, group=g10, inline="第一单")
+rollback_rate_two = input.float(0.984, "回撤", minval=0.0, step=0.001, group=g10, inline="第二单")
+rollback_rate_three = input.float(0.984, "回撤", minval=0.0, step=0.001, group=g10, inline="第三单")
+rollback_rate_four = input.float(0.984, "回撤", minval=0.0, step=0.001, group=g10, inline="第四单")
+rollback_rate_five = input.float(0.984, "回撤", minval=0.0, step=0.001, group=g10, inline="第五单")
+
+// 交易区域2——仓位参数
+qty_ratio_six = input.float(0.08, "第六单：仓位", step=0.1, group=g11, inline="第六单") 
+qty_ratio_seven = input.float(0.1, "第七单：仓位", step=0.1, group=g11, inline="第七单") 
+qty_ratio_eight = input.float(0.1, "第八单：仓位", step=0.1, group=g11, inline="第八单") 
+
+// 交易区域2——ATR参数
+atr_mult_six = input.float(3.5, "ATR", minval=0.1, step=1, group=g11, inline="第六单")
+atr_mult_seven = input.float(3.5, "ATR", minval=0.1, step=1, group=g11, inline="第七单")
+atr_mult_eight = input.float(3.0, "ATR", minval=0.1, step=1, group=g11, inline="第八单")
+
+// 交易区域2——回撤参数
+input_sec_area_rollback_one = input.float(0.9, "回撤", minval=0.0, step=0.001, group=g11, inline="第六单")
+input_sec_area_rollback_two = input.float(0.87, "回撤", minval=0.0, step=0.001, group=g11, inline="第七单")
+input_sec_area_rollback_three = input.float(0.84, "回撤", minval=0.0, step=0.001, group=g11, inline="第八单")
+
+// 基准线参数设置
+below_stand_bars_switch = input.bool(true, "下移支撑线:", group=g12, inline="break_low")
+below_stand_bars_length = input.int(720, "BARS", minval=1, group=g12, inline="break_low")
+above_high_bars_switch = input.bool(true, "上移支撑线:", group=g12, inline="break_high")
+above_high_bars_length = input.int(144, "BARS", minval=1, group=g12, inline="break_high")
+high_line_mult = input.float(0.08, "涨幅", minval=0, step=0.1, group=g12, inline="break_high")
+is_custom_stand_line = input.bool(false, "设置支撑线:", group=g12, inline="custom")
+input_stand_line = input.float(0, "价格线", minval=0, step=0.001, group=g12, inline="custom")
+
+// 固定参数
+input_take_profit = input.float(0.1, "固定止盈", minval=0.0, step=0.01, group=g13, inline="line1")
+sec_area_highest_factor = input.float(0.95, "高点反算系数", minval=0, step=0.001, group=g13, inline="line1")
+
+//========================== 变量初始化 ==============================
+
+// 基础变量
+var bool strategy_alive = true //策略存活状态
+var bool action_flag = false //K线操作标记
+var bool trade_start = false //交易启动标记
+var float trade_start_price = na //交易启动价格
+var bool trade_close = false //交易关闭标记
+
+// 入场变量
+var float lookback_high_one = na //基准高点1
+var float lookback_high_two = na //基准高点2
+var bool buy_signal_one = false //入场跌幅1
+var bool buy_signal_two = false //入场跌幅2
+var bool is_ema_safe = false //EMA提前入场标记
+var string enter_msg = "" //入场信息
+
+// 市场状态变量
+var bool is_safe_factor = false //提前入场因子
+var bool is_skip_factor = false //风险市场因子
+
+// 补仓变量
+var float sec_area_rollback_one = input_sec_area_rollback_one //兜底1回撤位置
+var float sec_area_rollback_two = input_sec_area_rollback_two //兜底2回撤位置
+var float sec_area_rollback_three = input_sec_area_rollback_three //兜底3回撤位置
+var float highest_price = na //反算最高价
+var bool tail_risk_not_exist = false //尾部风险标记
+var bool has_rsi_oversold = false //RSI超卖标记
+var bool has_rsi_recover = false //RSI超卖反弹标记
+
+// 卖出变量
+var bool stop_loss = false //止损标记
+var float atr_sell_line = na //卖出线
+var bool atr_sell_signal = false //卖出信号
+var bool strong_rise_sell_signal = false //强势上涨卖出信号
+var float rise_from_min = 0 // 从最低点的涨幅
+var bool holding_decay_sell_signal = false // 持仓衰减卖出信号
+var int holding_bars_count = 0 // 分单持仓时间计数
+
+// 支撑线变量
+var float stand_line = na //支撑线
+var int below_stand_bars = 0 //支撑线持续计数
+var int above_high_bars = 0 //高位线持续计数
+
+// 仓位变量
+var int position_count = 0 //仓位计数
+var float current_qty_ratio = 0 //当前仓位比例
+var float qty_one = 0 //第一单仓位
+var float qty_two = 0 //第二单仓位
+var float qty_three = 0 //第三单仓位
+var float qty_four = 0 //第四单仓位
+var float qty_five = 0 //第五单仓位
+var float qty_six = 0 //第六单仓位
+var float qty_seven = 0 //第七单仓位
+var float qty_eight = 0 //第八单仓位
+var float buy1_price = na //第一单买入价
+var float buy2_price = na //第二单买入价
+var float buy3_price = na //第三单买入价
+var float buy4_price = na //第四单买入价
+var float buy5_price = na //第五单买入价
+var float buy6_price = na //第六单买入价
+var float buy7_price = na //第七单买入价
+var float buy8_price = na //第八单买入价
+
+//资金变量
+var float current_capital = na //当前资金
+var float buy_and_hold_profit_ratio = na //买入并持有回报率
+var float strategy_profit_ratio = na //量化收益率
+var float lowest_price = na //计算最大浮亏最低价
+var float max_drawdown = 0 //最大浮亏
+var float current_drawdown = 0 //当前浮亏
+var float starting_price = na //策略起始价格
+var float total_cost = 0.0 //总成本
+var float total_qty = 0.0 //总持仓量
+var float avg_price = 0.0 //平均价格
+
+// 时间范围控制
+in_backtest_range = not input_backtest_enabled or (time >= input_start_time and time <= input_end_time)
+
+// 更新操作标记
+action_flag := false //避免同时买入卖出
+
+// 更新下单仓位比例（中台）
+if position_count == 0
+    current_qty_ratio := qty_ratio_one
+if position_count == 1
+    current_qty_ratio := qty_ratio_two
+if position_count == 2
+    current_qty_ratio := qty_ratio_three
+if position_count == 3
+    current_qty_ratio := qty_ratio_four
+if position_count == 4
+    current_qty_ratio := qty_ratio_five
+if position_count == 5
+    current_qty_ratio := qty_ratio_six
+if position_count == 6
+    current_qty_ratio := qty_ratio_seven
+if position_count == 7
+    current_qty_ratio := qty_ratio_eight
+
+plot(current_qty_ratio, "当前下单仓位比例", display=display.none)
+
+//========================== 计算最大浮亏 ==============================
+
+if in_backtest_range 
+    //资金初始化
+    if na(current_capital)
+        starting_price := open
+        current_capital := input_initial_capital
+    else if (position_count > 0) and (na(lowest_price) or low < lowest_price)
+        lowest_price := low
+        //每单最大浮亏率
+        float buy1_drawdown = 0
+        float buy2_drawdown = 0
+        float buy3_drawdown = 0
+        float buy4_drawdown = 0
+        float buy5_drawdown = 0
+        float buy6_drawdown = 0
+        float buy7_drawdown = 0
+        float buy8_drawdown = 0
+        if position_count > 0 
+            // 第一单价格跌幅
+            price_drop_ratio_1 = (buy1_price - low) / buy1_price
+            // 第一单对整体资金的浮亏率 = (价格跌幅 + 手续费) * 杠杆倍数 * 仓位比例
+            buy1_drawdown := (price_drop_ratio_1 + input_trade_fees * 2)  * qty_ratio_one * input_leverage_ratio * input_capital_ratio
+        if position_count > 1 
+            // 第二单价格跌幅
+            price_drop_ratio_2 = (buy2_price - low) / buy2_price
+            // 第二单对整体资金的浮亏率 = (价格跌幅 + 手续费) * 杠杆倍数 * 仓位比例
+            buy2_drawdown := (price_drop_ratio_2 + input_trade_fees * 2)  * qty_ratio_two * input_leverage_ratio * input_capital_ratio
+        if position_count > 2 
+            // 第三单价格跌幅
+            price_drop_ratio_3 = (buy3_price - low) / buy3_price
+            // 第三单对整体资金的浮亏率 = (价格跌幅 + 手续费) * 杠杆倍数 * 仓位比例
+            buy3_drawdown := (price_drop_ratio_3 + input_trade_fees * 2)  * qty_ratio_three * input_leverage_ratio * input_capital_ratio
+        if position_count > 3 
+            // 第四单价格跌幅
+            price_drop_ratio_4 = (buy4_price - low) / buy4_price
+            // 第四单对整体资金的浮亏率 = (价格跌幅 + 手续费) * 杠杆倍数 * 仓位比例
+            buy4_drawdown := (price_drop_ratio_4 + input_trade_fees * 2)  * qty_ratio_four * input_leverage_ratio * input_capital_ratio
+        if position_count > 4 
+            // 第五单价格跌幅
+            price_drop_ratio_5 = (buy5_price - low) / buy5_price
+            // 第五单对整体资金的浮亏率 = (价格跌幅 + 手续费) * 杠杆倍数 * 仓位比例
+            buy5_drawdown := (price_drop_ratio_5 + input_trade_fees * 2)  * qty_ratio_five * input_leverage_ratio * input_capital_ratio
+        if position_count > 5 
+            // 第六单价格跌幅
+            price_drop_ratio_6 = (buy6_price - low) / buy6_price
+            // 第六单对整体资金的浮亏率 = (价格跌幅 + 手续费) * 杠杆倍数 * 仓位比例
+            buy6_drawdown := (price_drop_ratio_6 + input_trade_fees * 2)  * qty_ratio_six * input_leverage_ratio * input_capital_ratio
+        if position_count > 6 
+            // 第七单价格跌幅
+            price_drop_ratio_7 = (buy7_price - low) / buy7_price
+            // 第七单对整体资金的浮亏率 = (价格跌幅 + 手续费) * 杠杆倍数 * 仓位比例
+            buy7_drawdown := (price_drop_ratio_7 + input_trade_fees * 2)  * qty_ratio_seven * input_leverage_ratio * input_capital_ratio
+        if position_count > 7 
+            // 第八单价格跌幅
+            price_drop_ratio_8 = (buy8_price - low) / buy8_price
+            // 第八单对整体资金的浮亏率 = (价格跌幅 + 手续费) * 杠杆倍数 * 仓位比例
+            buy8_drawdown := (price_drop_ratio_8 + input_trade_fees * 2)  * qty_ratio_eight * input_leverage_ratio * input_capital_ratio
+        //总体浮亏率 = 所有单的浮亏率相加
+        current_drawdown := buy1_drawdown + buy2_drawdown + buy3_drawdown + buy4_drawdown + buy5_drawdown + buy6_drawdown + buy7_drawdown + buy8_drawdown
+        //确认最大浮亏
+        max_drawdown := math.max(max_drawdown, current_drawdown)
+        //log.info("最大浮亏：" + str.tostring(max_drawdown))
+
+    //计算买入并持有回报率
+    buy_and_hold_profit_ratio := (close-starting_price)/starting_price
+
+//========================== 计算指标 ==============================
+
+// 计算15分钟ATR
+timeframe_15m = "15"
+atr_length = 14
+atr_15m = request.security(syminfo.tickerid, timeframe_15m, ta.atr(atr_length), barmerge.gaps_off)
+
+// 计算EMA
+ema = ta.ema(close, ema_length) //入场EMA
+ema_15 = ta.ema(close, 15) //出场EMA
+
+// 计算布林带
+[bb_upper, bb_middle, bb_lower] = request.security(syminfo.tickerid, "D", ta.bb(close[1], 20, 2), barmerge.gaps_off)
+
+// 计算RSI
+rsi = request.security(syminfo.tickerid, rsi_timeframe, ta.rsi(close, 14)[1], lookahead=barmerge.lookahead_off)
+
+//========================== 计算基准线 ==============================
+
+// 更新高位线
+high_low_distance = 1
+float high_line = stand_line * (1 + high_line_mult)
+
+if strategy.position_size == 0 and not na(stand_line)  
+    float price_diff = (close - stand_line) / stand_line
+    if price_diff > high_line_mult
+        above_high_bars := above_high_bars + 1
+        if above_high_bars_switch and above_high_bars > above_high_bars_length
+            stand_line := high_line * high_low_distance
+    else
+        above_high_bars := 0
+
+// 更新支撑线
+if position_count == 4  // 第四单开始计算支撑线
+    if na(stand_line)
+        if is_custom_stand_line
+            stand_line := input_stand_line
+        else
+            stand_line := close
+    else
+        stand_line := math.min(stand_line, close)
+
+if position_count >= 5 // 第五单开始动态下移支撑线
+    below_stand_bars := below_stand_bars + 1
+    if below_stand_bars_switch and below_stand_bars > below_stand_bars_length
+        stand_line := math.min(stand_line, close)  
+    log.info("持续时间：" + str.tostring(below_stand_bars))
+
+// 反算高点
+if position_count == 5 // 第五单开始反算高点
+    highest_price := avg_price / sec_area_highest_factor
+
+//log.info("高点位置：" + str.tostring(highest_price))
+
+//========================== 计算风险市场因子 ==============================
+
+var bool has_single_bar_overbought = false // 单根K线超涨标记
+var bool has_single_bar_oversold = false // 单根K线超跌标记
+
+// 单根K线超涨因子
+if single_bar_overbought_switch and position_count == 0
+    has_single_bar_overbought := false // 重置标记
+    
+    // 遍历前N根K线检查涨幅
+    for i = 0 to single_bar_overbought_lookback - 1
+        if i <= bar_index // 确保不超出历史数据范围
+            past_open = open[i]
+            past_close = close[i]
+            
+            // 计算该K线的涨幅(只计算阳线的涨幅)
+            if past_close > past_open
+                past_bar_rise = (past_close - past_open) / past_open * 100
+                
+                // 如果发现涨幅过大的K线,设置标记并退出循环
+                if past_bar_rise > single_bar_overbought_threshold
+                    has_single_bar_overbought := true
+                    break
+else
+    has_single_bar_overbought := false
+
+// 单根K线超跌因子
+if single_bar_oversold_switch and position_count == 0
+    has_single_bar_oversold := false // 重置标记
+    
+    // 遍历前N根K线检查跌幅
+    for i = 0 to single_bar_oversold_lookback - 1
+        if i <= bar_index // 确保不超出历史数据范围
+            past_open = open[i]
+            past_close = close[i]
+            
+            // 计算该K线的跌幅（只计算阴线的跌幅）
+            if past_open > past_close
+                past_bar_fall = (past_open - past_close) / past_open * 100
+                
+                // 如果发现跌幅过大的K线，设置标记并退出循环
+                if past_bar_fall > single_bar_oversold_threshold
+                    has_single_bar_oversold := true
+                    break
+else
+    has_single_bar_oversold := false
+
+// 风险因子判定
+is_skip_factor := has_single_bar_overbought or has_single_bar_oversold
+
+//========================== 计算入场信号 ==============================
+
+// 设计初衷：通过EMA判断是否能放宽入场，增加入场机会。
+// 逻辑权重：极弱，目前的参数设定等于未采用此逻辑。
+// 缺陷：策略最深有8单补仓，入场出场逻辑决定了策略必然是短平快，但扛单会把策略抗成长时间持仓的状态，这个时候用15分钟EMA决定是否放宽入场，实际上和把drop_percent_one、drop_percent_two的值调小没有任何实质区别，都是增加交易频次同时增加尾部风险的做法，没有意义。
+// EMA提前入场因子
+if close < ema
+    is_ema_safe := true
+else
+    is_ema_safe := false
+
+is_safe_factor := is_ema_safe and not is_skip_factor 
+
+// 计算n根K线前的较大值
+lookback_high_one := math.max(open[lookback_bars_one], close[lookback_bars_one])
+lookback_high_two := math.max(open[lookback_bars_two], close[lookback_bars_two])
+
+// 计算当前跌幅
+float current_drop_one = ((lookback_high_one - low) / lookback_high_one) * 100 
+float current_drop_two = ((lookback_high_two - low) / lookback_high_two) * 100 
+
+// 计算入场信号
+if is_safe_factor
+    buy_signal_one := current_drop_one >= drop_percent_one * safe_enter_factor  //入场跌幅1
+    buy_signal_two := current_drop_two >= drop_percent_two * safe_enter_factor  //入场跌幅2
+    enter_msg := "小振幅"
+else
+    buy_signal_one := current_drop_one >= drop_percent_one  //入场跌幅1
+    buy_signal_two := current_drop_two >= drop_percent_two  //入场跌幅2
+    enter_msg := "大振幅"
+
+//========================== 入场逻辑 ==============================
+
+if barstate.isconfirmed and strategy.position_size == 0 and in_backtest_range and strategy_alive
+    // 交易启动
+    if (buy_signal_one or buy_signal_two) and not is_skip_factor
+        trade_start := true // 交易启动标记
+        trade_start_price := close // 交易启动价格
+    // 执行买入
+    if trade_start
+        qty_one := current_capital * input_leverage_ratio * input_capital_ratio * qty_ratio_one / close // 计算第一单仓位
+        if close <= trade_start_price * rollback_rate_one 
+            output_msg = "入场#" + str.tostring(current_capital,format = '#0.00')
+            strategy.entry("买入", strategy.long, comment=output_msg, qty = qty_one)
+            position_count := 1
+            buy1_price := close
+            action_flag := true
+            holding_bars_count := 1
+            // 更新均价
+            total_cost := qty_one * close
+            total_qty := qty_one
+            avg_price := close
+else 
+    // 计算RSI修复信号
+    if rsi < rsi_threshold
+        has_rsi_oversold := true // 标记RSI已进入超卖区间
+
+    if has_rsi_oversold
+        has_rsi_recover := rsi > rsi_threshold // 判断RSI是否已离开超卖区间
+    else
+        has_rsi_recover := false // 始终未进入超卖区间,则认为RSI尚未修复
+
+    // 判断尾部风险是否存在
+    if tail_risk_protection and position_count > 4  // 从兜底单开始判断是否存在尾部风险
+        tail_risk_not_exist := close > bb_lower and has_rsi_recover // RSI已修复且布林带未跌破
+    else
+        tail_risk_not_exist := true // 标记尾部风险不存在
+
+    // 确定兜底单回撤位置
+    if not tail_risk_not_exist // 尾部风险存在，下移回撤位置
+        sec_area_rollback_one := input_sec_area_rollback_one - rollback_offset
+        sec_area_rollback_two := input_sec_area_rollback_two - rollback_offset
+        sec_area_rollback_three := input_sec_area_rollback_three - rollback_offset
+    else // 尾部风险不存在，使用默认回撤位置
+        sec_area_rollback_one := input_sec_area_rollback_one
+        sec_area_rollback_two := input_sec_area_rollback_two
+        sec_area_rollback_three := input_sec_area_rollback_three
+
+    // 执行补仓
+    if barstate.isconfirmed and position_count == 1  // 第二单(补仓1)
+        if close < buy1_price * rollback_rate_two and close < avg_price and holding_bars_count >= holding_bars_gap
+            qty_two := current_capital * input_leverage_ratio * input_capital_ratio * qty_ratio_two / close
+            strategy.entry("买入", strategy.long, comment="补仓1", qty = qty_two)
+            position_count += 1
+            buy2_price := close
+            action_flag := true
+            holding_bars_count := 1
+            // 更新均价
+            total_cost := total_cost + qty_two * close
+            total_qty := total_qty + qty_two
+            avg_price := total_cost / total_qty
+    else if barstate.isconfirmed and position_count == 2  // 第三单(补仓2)
+        if close < buy2_price * rollback_rate_three and close < avg_price and holding_bars_count >= holding_bars_gap
+            qty_three := current_capital * input_leverage_ratio * input_capital_ratio * qty_ratio_three / close
+            strategy.entry("买入", strategy.long, comment="补仓2", qty = qty_three)
+            position_count += 1
+            buy3_price := close
+            action_flag := true
+            holding_bars_count := 1
+            // 更新均价
+            total_cost := total_cost + qty_three * close
+            total_qty := total_qty + qty_three
+            avg_price := total_cost / total_qty
+    else if barstate.isconfirmed and position_count == 3  // 第四单(补仓3)
+        if close < buy3_price * rollback_rate_four and close < avg_price and holding_bars_count >= holding_bars_gap
+            qty_four := current_capital * input_leverage_ratio * input_capital_ratio * qty_ratio_four / close
+            strategy.entry("买入", strategy.long, comment="补仓3", qty = qty_four)
+            position_count += 1
+            buy4_price := close
+            action_flag := true
+            holding_bars_count := 1
+            // 更新均价
+            total_cost := total_cost + qty_four * close
+            total_qty := total_qty + qty_four
+            avg_price := total_cost / total_qty
+    else if barstate.isconfirmed and position_count == 4  // 第五单(补仓4)
+        if close < buy4_price * rollback_rate_five and close < avg_price and holding_bars_count >= holding_bars_gap
+            qty_five := current_capital * input_leverage_ratio * input_capital_ratio * qty_ratio_five / close
+            strategy.entry("买入", strategy.long, comment="补仓4", qty = qty_five)
+            position_count += 1
+            buy5_price := close
+            action_flag := true
+            holding_bars_count := 1
+            // 更新均价
+            total_cost := total_cost + qty_five * close
+            total_qty := total_qty + qty_five
+            avg_price := total_cost / total_qty
+    else if barstate.isconfirmed and position_count == 5  // 第六单(补仓5)
+        if close < highest_price * sec_area_rollback_one and close < avg_price and holding_bars_count >= sec_holding_bars_gap
+            qty_six := current_capital * input_leverage_ratio * input_capital_ratio * qty_ratio_six / close
+            strategy.entry("买入", strategy.long, comment="兜底5", qty = qty_six)
+            position_count += 1
+            buy6_price := close
+            action_flag := true
+            has_rsi_oversold := false
+            holding_bars_count := 1
+            // 更新均价
+            total_cost := total_cost + qty_six * close
+            total_qty := total_qty + qty_six
+            avg_price := total_cost / total_qty
+            // 更新支撑线
+            if close <= stand_line * atr_15m * atr_mult_six
+                stand_line := close
+    else if barstate.isconfirmed and position_count == 6  // 第七单(补仓6)
+        if close < highest_price * sec_area_rollback_two and close < avg_price and holding_bars_count >= sec_holding_bars_gap
+            qty_seven := current_capital * input_leverage_ratio * input_capital_ratio * qty_ratio_seven / close
+            strategy.entry("买入", strategy.long, comment="兜底6", qty = qty_seven)
+            position_count += 1
+            buy7_price := close
+            action_flag := true
+            has_rsi_oversold := false
+            holding_bars_count := 1
+            // 更新均价
+            total_cost := total_cost + qty_seven * close
+            total_qty := total_qty + qty_seven
+            avg_price := total_cost / total_qty
+            // 更新支撑线
+            if close <= stand_line * atr_15m * atr_mult_seven
+                stand_line := close
+    else if barstate.isconfirmed and position_count == 7  // 第八单(补仓7)
+        if close < highest_price * sec_area_rollback_three and close < avg_price and holding_bars_count >= sec_holding_bars_gap
+            qty_eight := current_capital * input_leverage_ratio * input_capital_ratio * qty_ratio_eight / close
+            strategy.entry("买入", strategy.long, comment="兜底7", qty = qty_eight)
+            position_count += 1
+            buy8_price := close
+            action_flag := true
+            has_rsi_oversold := false
+            holding_bars_count := 1
+            // 更新均价
+            total_cost := total_cost + qty_eight * close
+            total_qty := total_qty + qty_eight
+            avg_price := total_cost / total_qty
+            // 更新支撑线
+            if close <= stand_line * atr_15m * atr_mult_eight
+                stand_line := close
+
+
+//========================== 计算出场信号 ==============================
+            
+if barstate.isconfirmed and in_backtest_range
+    // 计算分单持仓衰减信号
+    if (position_count >= 1 and position_count <= 2 and holding_bars_count >= holding_decay_sell_lookback_1 and holding_decay_sell_switch_1)
+          or (position_count >= 3 and position_count <= 5 and holding_bars_count >= holding_decay_sell_lookback_2 and holding_decay_sell_switch_2)
+          or (position_count >= 6 and holding_bars_count >= holding_decay_sell_lookback_3 and holding_decay_sell_switch_3)
+        holding_decay_sell_signal := close > ema_15 and close > avg_price * (1 + input_trade_fees * position_count)
+    else
+        holding_decay_sell_signal := false
+    
+    // 计算ATR出场信号
+    if position_count == 1
+        atr_sell_line := buy1_price + atr_15m * atr_mult_one
+        atr_sell_signal := close >= atr_sell_line
+    else if position_count == 2
+        atr_sell_line := buy2_price + atr_15m * atr_mult_two
+        atr_sell_signal := close >= atr_sell_line
+    else if position_count == 3
+        atr_sell_line := buy3_price + atr_15m * atr_mult_three
+        atr_sell_signal := close >= atr_sell_line
+    else if position_count == 4
+        atr_sell_line := buy4_price + atr_15m * atr_mult_four
+        atr_sell_signal := close >= atr_sell_line
+    else if position_count == 5
+        atr_sell_line := stand_line + atr_15m * atr_mult_five
+        atr_sell_signal := close >= atr_sell_line
+    else if position_count == 6
+        atr_sell_line := stand_line + atr_15m * atr_mult_six
+        atr_sell_signal := close >= atr_sell_line
+    else if position_count == 7
+        atr_sell_line := stand_line + atr_15m * atr_mult_seven
+        atr_sell_signal := close >= atr_sell_line
+    else if position_count == 8
+        atr_sell_line := stand_line + atr_15m * atr_mult_eight
+        atr_sell_signal := close >= atr_sell_line
+
+    // 寻找前N根K线中的最低收盘价
+    float min_close = close
+    for i = 1 to strong_rise_sell_lookback
+        if i <= bar_index // 确保不超出历史数据范围
+            past_close = close[i]
+            if past_close < min_close
+                min_close := past_close
+        
+    // 计算从最低收盘价到当前收盘价的涨幅
+    rise_from_min := (close - min_close) / min_close * 100
+        
+    // 计算强势上涨出场信号
+    if position_count >= 1 and strong_rise_sell_switch
+        if strong_rise_sell_profit == "是"
+            strong_rise_sell_signal := rise_from_min >= strong_rise_sell_threshold and close > avg_price * (1 + input_trade_fees * position_count)
+        else
+            strong_rise_sell_signal := rise_from_min >= strong_rise_sell_threshold
+    else
+        strong_rise_sell_signal := false
+
+ //========================== 出场逻辑 ==============================   
+// 执行卖出
+if barstate.isconfirmed and strategy.position_size > 0 and not action_flag
+
+    // 更新持仓时间
+    holding_bars_count += 1
+    log.info("持仓时间：" + str.tostring(holding_bars_count))
+
+    // ATR卖出
+    if atr_sell_signal
+        output_msg = "平仓_ATR@"+str.tostring(current_drawdown * 100, format = format.percent)
+        strategy.close("买入", comment=output_msg)
+        trade_close := true
+    // 强势上涨卖出
+    if strong_rise_sell_signal
+        output_msg = "平仓_超涨@" + str.tostring(current_drawdown * 100, format = '#0.00') + "%"
+        strategy.close("买入", comment=output_msg)
+        trade_close := true
+    // 分单持仓衰减卖出
+    if holding_decay_sell_signal
+        output_msg = "平仓_衰减@" + str.tostring(current_drawdown * 100, format = '#0.00') + "%"
+        strategy.close("买入", comment=output_msg)
+        trade_close := true
+    // 止损卖出
+    if current_drawdown >= input_stop_loss // 计算止损条件
+        output_msg = "平仓_止损@"+str.tostring(current_drawdown * 100, format = format.percent)
+        strategy.close("买入", comment=output_msg)
+        stop_loss := true
+        trade_close := true
+    // 止盈卖出
+    if close >= avg_price * (1 + input_take_profit) // 计算止盈条件
+        output_msg = "平仓_止盈@"+str.tostring(current_drawdown * 100, format = format.percent)
+        strategy.close("买入", comment=output_msg)
+        trade_close := true
+
+    // 交易关闭
+    if trade_close
+        // 计算收益
+        buy1_profit = qty_one * (close - buy1_price) - qty_one * (close + buy1_price) * input_trade_fees
+        buy2_profit = qty_two * (close - buy2_price) - qty_two * (close + buy2_price) * input_trade_fees
+        buy3_profit = qty_three * (close - buy3_price) - qty_three * (close + buy3_price) * input_trade_fees
+        buy4_profit = qty_four * (close - buy4_price) - qty_four * (close + buy4_price) * input_trade_fees
+        buy5_profit = qty_five * (close - buy5_price) - qty_five * (close + buy5_price) * input_trade_fees
+        buy6_profit = qty_six * (close - buy6_price) - qty_six * (close + buy6_price) * input_trade_fees
+        buy7_profit = qty_seven * (close - buy7_price) - qty_seven * (close + buy7_price) * input_trade_fees
+        buy8_profit = qty_eight * (close - buy8_price) - qty_eight * (close + buy8_price) * input_trade_fees
+        // 未开仓仓位收益赋值为0
+        if na(buy2_profit) or (position_count < 2)
+            buy2_profit := 0
+        if na(buy3_profit) or (position_count < 3)
+            buy3_profit := 0
+        if na(buy4_profit) or (position_count < 4)
+            buy4_profit := 0
+        if na(buy5_profit) or (position_count < 5)
+            buy5_profit := 0
+        if na(buy6_profit) or (position_count < 6)
+            buy6_profit := 0
+        if na(buy7_profit) or (position_count < 7)
+            buy7_profit := 0
+        if na(buy8_profit) or (position_count < 8)
+            buy8_profit := 0
+
+        // 更新资金池
+        if not stop_loss
+            current_capital := current_capital + buy1_profit + buy2_profit + buy3_profit + buy4_profit + buy5_profit + buy6_profit + buy7_profit + buy8_profit
+        else
+            current_capital := current_capital * ( 1 - input_capital_ratio)
+
+        // 计算策略收益率
+        strategy_profit_ratio := (current_capital - input_initial_capital) / input_initial_capital
+
+        // 资金池枯竭关闭策略
+        if current_capital < 0
+            strategy_alive := false
+
+        // 清空变量
+        position_count := 0
+        holding_bars_count := 0
+        trade_start := false
+        trade_start_price := na
+        highest_price := na
+        below_stand_bars := 0
+        above_high_bars := 0
+        atr_sell_line := na
+        atr_sell_signal := false
+        rise_from_min := 0
+        strong_rise_sell_signal := false
+        holding_decay_sell_signal := false
+        has_rsi_oversold := false
+        has_rsi_recover := false
+        tail_risk_not_exist := false
+        buy1_price := na
+        buy2_price := na
+        buy3_price := na
+        buy4_price := na
+        buy5_price := na
+        buy6_price := na
+        buy7_price := na
+        buy8_price := na
+        sec_area_rollback_one := input_sec_area_rollback_one
+        sec_area_rollback_two := input_sec_area_rollback_two
+        sec_area_rollback_three := input_sec_area_rollback_three
+        lowest_price := na
+        stop_loss := false
+        trade_close := false
+
+//========================== 绘图 ==============================
+
+// 信号线
+plot(atr_sell_line, color=color.green, title="卖出线")
+plot(stand_line, color=color.red, title="支撑线")
+plot(ema, color=color.yellow, linewidth=2, title="EMA")
+
+// 风险市场 - 灰色背景
+bgcolor(is_skip_factor ? color.new(color.gray, 85) : na, title="风险市场")
+
+// 布林带
+plot(bb_upper, color=color.blue, title="布林带上轨")
+plot(bb_middle, color=color.blue, title="布林带中轨")
+plot(bb_lower, color=color.blue, title="布林带下轨")
+
+// 信号标记
+plotshape(position_count > 4 and has_rsi_recover, "修复信号", shape.cross, location.belowbar, color.red, size=size.tiny)
+
+// 设计说明：重点在于支撑线，对于单次交易决策来讲，前四单的出场基准是支撑线，从第五单开始支撑线下移。但支撑线的更新机制决定了，每一次交易决策的支撑线到底在哪，取决于上一次补仓不到第四单的交易决策的价格位置。这个听上去确实没什么因果逻辑，这条线让交易决策补到重仓时的出场不确定性更高了（有时候会更早离场，有时候会更晚离场），目前引入这条线，只是从回测数据上看是好的，也许刚好冒险家的交易频次叠加补仓档位设置后，命中了一个基准价格，在实盘过程中，有几次上涨趋势中，由于前面的交易处于低位，基准线被前面的交易拉低，后续在高位入场后，补到第五单后很快就亏损出场了，没扛单，也算救了命，实际上当时在高位也是很难均值回归，很有可能被拖入满仓扛单的局面。
+本策略补仓是个重点，前面几单是马丁策略，不盈利不走，后面几单的补仓更严格，并且引入了移动支撑线增加出场，全部是对马丁的补救。总的来讲这个策略本质是一个复杂的马丁策略，虽然经过反复优化，增加了很多出场机会，降低了爆仓风险，但仍然是一个盈亏比很低的策略，目前在整体的策略组合中，只能占很小比重。

@@ -1,0 +1,528 @@
+//@version=6
+strategy("魔法师V1.1.1(灰雾版)-合约", overlay=true,
+         default_qty_type=strategy.percent_of_equity,  // 订单数量类型为权益百分比
+         default_qty_value=100,  // 订单数量为100%权益
+         pyramiding=10,          // 加仓次数为10次
+         initial_capital=10000000, // 初始资金10000000
+         currency=currency.USDT, // 货币为USDT
+         commission_type=strategy.commission.percent, // 手续费类型为百分比
+         commission_value=0.08) // 手续费0.08%（单向）
+
+// 时间框架: 4小时
+// 指标:日线/4小时布林带、HLOC、成交量
+
+// 品种: ETH
+// 策略目标:捕捉ETH的3-5天小级别上涨趋势(平均涨幅5%+)
+
+// V1.0.9调整
+// 策略2的横盘突破,增加了一个价格状态的判断条件,并去掉了一个出场逻辑
+// 策略2的横盘突破信号要求的K线实体高度降低了一些,确认突破时的位置比布林带略高,这两个参数对结果影响较大
+
+// V1.0.0调整
+// 策略2的基础上增加反向做空
+
+// V1.0.1调整
+// 策略3的固定止损不触发做空，策略1在市场过热情况下，调低下单仓位
+
+//========================== 参数设置 ==============================
+
+g0 = "回测时间"
+g1 = "启动设置"
+g2 = "指标参数"
+g3 = "策略参数"
+g4 = "止盈设置"
+g5 = "止损设置"
+
+// 回测时间设置
+input_backtest_enabled = input.bool(false, "启用回测时间范围", group=g0)
+input_start_time = input.time(timestamp("2026-02-18"), "回测开始时间", group=g0)
+input_end_time = input.time(timestamp("2099-12-31"), "回测结束时间", group=g0)
+
+// 启动设置
+strategy_name = input.string("灰雾-合约", "策略标识", group=g1,inline = "start")
+input_initial_capital = input.float(1000, "本金", minval=0, maxval=1000000, step=1000,group=g1,inline = "start")
+input_leverage_ratio = input.float(1.5, "杠杆", minval=0, group=g1,inline = "capital")
+input_trade_fees = input.float(0.0008, "费率", minval=0, maxval=1,group=g1,inline = "capital")
+switch1 = input.bool(true, "策略1:短期底部突破", group=g1,inline = "switch1")
+switch2 = input.bool(true, "策略2:短期横盘突破", group=g1,inline = "switch2")
+switch3 = input.bool(true, "策略3:中期底部突破", group=g1,inline = "switch3")
+switch4 = input.bool(true, "策略4:反向做空", group=g1,inline = "switch4")
+
+// 策略参数
+input_ema_limit_factor = input.float(0.09, "策略1:EMA短趋势阈值", step=0.01, group=g3,inline="1" ) // 策略1专用参数,值越大代表市场过热【干扰测试✅】
+input_adjusdt_capital_ratio = input.float(0.1, "调仓比例",step=0.1,minval=0, group=g3, inline="1") // 策略1专用参数,过热市场减仓后的实际仓位比例
+input_consolidation_bars = input.int(4, "策略2:横盘持续长度", step=1, group=g3, inline="2") // 策略2专用参数,4小时布林带需在日线中下轨间持续的K线数【干扰测试✅】
+input_breakout_lookback = input.int(8, "振幅中位数计算长度", step=1, group=g3, inline="2") // 策略2专用参数,计算收盘价差值的回看K线数【干扰测试✅】
+input_rebound_max_rise_pct = input.float(0.03, "策略3:最大涨幅限制", step=0.01, group=g3, inline="3") // 策略3专用参数
+
+// 止盈设置
+trailing_stop_continue_profit_1 = input.float(0.05, "一级持有收益率", step=0.01, group=g4, inline="trailing_stop1") 
+trailing_stop_update_profit_1 = input.float(0.02, "移动步长", step=0.01, group=g4, inline="trailing_stop1") 
+trailing_stop_continue_profit_2 = input.float(0.1, "二级持有收益率", step=0.01, group=g4, inline="trailing_stop2") 
+trailing_stop_update_profit_2 = input.float(0.03, "移动步长", step=0.01, group=g4, inline="trailing_stop2") 
+trailing_stop_continue_profit_3 = input.float(0.15, "三级持有收益率", step=0.01, group=g4, inline="trailing_stop3") 
+trailing_stop_update_profit_3 = input.float(0.04, "移动步长", step=0.01, group=g4, inline="trailing_stop3") 
+
+// 止损设置
+input_stop_loss_long = input.float(0.05, "多单固定止损", minval=0.0, step=0.01, group=g5, inline="stop")
+input_stop_loss_short = input.float(0.03, "空单固定止损", minval=0.0, step=0.01, group=g5, inline="stop")
+input_breakeven_loss_long = input.float(0.01, "多单基础收益", minval=0.0, step=0.01, group=g5, inline="breakeven")
+input_breakeven_loss_short = input.float(0.01, "空单基础收益", minval=0.0, step=0.01, group=g5, inline="breakeven")
+input_breakeven_exit_short = input.float(0.002, "空单利润回撤退出比例", minval=0.0, step=0.001, group=g5, inline="profit_keep")
+
+// 指标参数
+d_bb_offset = input.float(0.02, "日线布林带扩展系数", minval=0, step=0.01, group=g2) // 对上一日的布林带值进行适度扩展
+
+//========================== 变量初始化 ==============================
+
+// 固定参数
+input_capital_ratio = 1 // 凯利仓位
+bb_length = 20 // 布林带长度,共识值
+bb_mult = 2 // 布林带标准差,共识值
+large_volume_factor = 1.5 // 策略1-放量系数,默认1.5倍
+small_volume_factor = 0.5 // 策略1-缩量系数,默认0.5倍
+long_shadow_ratio = 0.5 // 策略1-下影线占K线振幅的比例
+bb_upper_offset = 1.05 // 策略2-横盘突破上轨的向上容差【干扰测试✅】
+break_confirm_offset = 1.004 // 策略2-横盘突破上轨的确认偏差【干扰测试✅】
+body_range_factor = 0.4 // 策略2-实体长度占过去n根K线的收盘价差值的比例【干扰测试✅】
+
+// 基础变量
+var bool strategy_alive = true //策略存活状态
+var bool trade_close = false //交易关闭标记
+
+// 资金变量
+var float current_capital = na //当前资金
+var float buy_and_hold_profit_ratio = na //买入并持有回报率
+var float strategy_profit_ratio = na //量化收益率
+var float starting_price = na //策略起始价格
+var float total_cost = 0.0 //总成本
+var float total_qty = 0.0 //总持仓量
+var float avg_price = 0.0 //平均价格
+
+// 仓位变量
+var int position_count = 0 //仓位计数
+var float trade_qty = 0.0 //买入数量
+
+// 交易变量
+var float trade_price = na //买入价格
+var string output_msg = "" //输出信息
+var float stop_loss_price = na //止损价格
+var int holding_bar_count = 0 //持仓时间
+var string current_trade_type = "" //当前交易类型
+var string alert_message_text = "" //报警信息
+
+// 做空变量
+var bool reverse_short_tracking = false //反手做空跟踪信号
+
+// 止盈跟踪变量
+var bool tp_tracking_started = false //是否启动止盈跟踪(收盘突破上轨后激活)
+var bool breakeven_tracking = false //是否启动保本止损跟踪(收益率达阈值后激活,默认1%)
+
+// 移动止盈变量
+var float breakeven_price = na //盈亏平衡价
+var bool trailing_started = false //是否启动移动止盈
+var float trailing_stop_price = na //移动止盈价格
+var bool trailing_second_stage = false //是否进入二级移动止盈
+var bool trailing_third_stage = false //是否进入三级移动止盈
+
+// 时间范围控制
+in_backtest_range = not input_backtest_enabled or (time >= input_start_time and time <= input_end_time)
+
+//========================== 资金初始化 ==============================
+
+if in_backtest_range 
+    if na(current_capital)
+        starting_price := open
+        current_capital := input_initial_capital
+    // 计算买入并持有回报率
+    buy_and_hold_profit_ratio := (close - starting_price) / starting_price
+
+//========================== 【计算指标】 ==============================
+
+// 计算当前周期布林带
+[bb_middle_4h, bb_upper_4h, bb_lower_4h] = ta.bb(close, bb_length, bb_mult)
+
+// 计算日线布林带
+[d_bb_mid, d_bb_up, d_bb_low] = request.security(syminfo.tickerid, "D",ta.bb(close[1], bb_length, bb_mult),lookahead=barmerge.lookahead_off, gaps=barmerge.gaps_off)
+
+d_bb_middle = d_bb_mid
+d_bb_upper = d_bb_up * (1 + d_bb_offset)
+d_bb_lower = d_bb_low * (1 - d_bb_offset)
+
+// 长下影线形态判定
+candle_range = high - low
+body_low = math.min(open, close)
+lower_shadow_ratio = candle_range > 0 ? (body_low - low) / candle_range : 0.0
+is_long_lower_shadow = barstate.isconfirmed ? lower_shadow_ratio >= long_shadow_ratio : false
+
+// 放量判定
+sma_volume = ta.sma(volume[1], 20)
+is_large_volume = barstate.isconfirmed ? volume > sma_volume * large_volume_factor and not na(sma_volume) : false
+
+// 缩量判定
+is_small_volume = barstate.isconfirmed ? volume < sma_volume * small_volume_factor and not na(sma_volume) : false
+
+// 阴线判定
+is_bearish = barstate.isconfirmed ? close < open : false
+
+// 阳线判定
+is_bullish = barstate.isconfirmed ? close > open : false
+
+// 实体长度
+body_size = barstate.isconfirmed ? math.abs(close - open) : 0.0
+
+// 计算过去n根K线的最高和最低收盘价差值
+highest_close_n = ta.highest(close, input_breakout_lookback)
+lowest_close_n = ta.lowest(close, input_breakout_lookback)
+close_range = highest_close_n - lowest_close_n
+
+// 计算EMA短趋势
+EMA15_W = request.security(syminfo.tickerid, "W", ta.ema(close[1], 15), lookahead=barmerge.lookahead_off, gaps=barmerge.gaps_off)
+EMA50_W = request.security(syminfo.tickerid, "W", ta.ema(close[1], 50), lookahead=barmerge.lookahead_off, gaps=barmerge.gaps_off)
+ema_short_trend = (EMA15_W - EMA50_W) / close
+
+//========================== 策略1 ==============================
+
+//【策略变量】
+var int signal_state_1 = 0 // 信号状态: 0=等待启动, 1=跟踪底部信号, 2=等待突破信号
+
+//【状态1: 启动信号跟踪】
+// 启动条件: 4小时下轨由下向上上穿日线下轨(上一根在下方,当前在上方)
+h4_bb_cross_above = barstate.isconfirmed and bb_lower_4h >= d_bb_lower and bb_lower_4h[1] < d_bb_lower[1]
+// 重置条件1: 4小时下轨由上向下下穿日线下轨(上一根在上方,当前在下方)
+h4_bb_cross_below = barstate.isconfirmed and bb_lower_4h < d_bb_lower and bb_lower_4h[1] >= d_bb_lower[1]
+// 重置条件2: 4小时下轨上穿日线中轨(波动收敛过度,不再是底部形态)
+h4_bb_cross_above_middle = barstate.isconfirmed and bb_lower_4h >= d_bb_middle and bb_lower_4h[1] < d_bb_middle[1]
+// 状态转换: 从0到1 (当4小时下轨上穿日线下轨时开始跟踪)
+if barstate.isconfirmed and signal_state_1 == 0 and h4_bb_cross_above and strategy.position_size == 0
+    signal_state_1 := 1
+// 状态重置: 当4小时下轨下穿日线下轨 或 上穿日线中轨时,重置状态机到0
+if barstate.isconfirmed and signal_state_1 > 0 and (h4_bb_cross_below or h4_bb_cross_above_middle) and strategy.position_size == 0
+    signal_state_1 := 0
+
+//【状态2: 捕捉底部信号】
+// 状态转换: 从1到2 (当价格跌破4小时下轨时捕捉底部信号)
+if barstate.isconfirmed and signal_state_1 == 1 and low < bb_lower_4h
+    signal_state_1 := 2
+
+//【状态3: 捕捉突破信号】
+// 突破信号1: 阳线且开盘在4小时下轨以上
+breakout_signal = barstate.isconfirmed ? is_bullish and open > bb_lower_4h : false
+// 突破信号2: 插针放量
+long_lower_shadow_signal = barstate.isconfirmed ? is_long_lower_shadow and is_large_volume : false
+
+//【交易信号】
+strategy_1_trade_signal_1 = strategy.position_size == 0 and signal_state_1 == 2 and breakout_signal
+strategy_1_trade_signal_2 = strategy.position_size == 0 and signal_state_1 == 2 and long_lower_shadow_signal
+
+//========================== 策略2 ==============================
+
+//【策略变量】
+var int signal_state_2 = 0 // 策略2信号状态: 0=等待横盘, 1=横盘中等待跌破中轨, 2=跌破中轨后等待突破
+var int consolidation_count = 0  // 横盘持续计数
+
+//【状态1: 横盘检测】
+// 横盘条件: 4小时布林带上轨和下轨都在日线中轨和下轨之间
+is_consolidating = barstate.isconfirmed and bb_upper_4h <= d_bb_upper * bb_upper_offset and bb_upper_4h >= d_bb_lower and bb_lower_4h <= d_bb_upper and bb_lower_4h >= d_bb_lower
+// 计算横盘持续K线数
+if is_consolidating
+    consolidation_count := consolidation_count + 1
+else
+    consolidation_count := 0
+// 状态转换: 从0到1 (横盘持续超过n根K线)
+if barstate.isconfirmed and signal_state_2 == 0 and consolidation_count >= input_consolidation_bars
+    signal_state_2 := 1
+// 状态重置: 当不再横盘且仍处于状态1时重置
+if barstate.isconfirmed and signal_state_2 == 1 and not is_consolidating
+    signal_state_2 := 0
+
+//【状态2: 等待价格跌破4H中轨】
+if barstate.isconfirmed and signal_state_2 == 1 and close < bb_middle_4h
+    signal_state_2 := 2
+
+//【状态3: 捕捉横盘突破信号 → 交易信号】
+// 横盘突破条件1:价格突破4小时布林带上轨
+price_break_upper = barstate.isconfirmed ? close >= bb_upper_4h * break_confirm_offset : false
+// 横盘突破条件2:当前K线实体长度 > 过去n根K线的收盘价差值
+body_larger_than_range = barstate.isconfirmed ? body_size > close_range * body_range_factor : false
+
+//【交易信号】
+strategy_2_trade_signal = strategy.position_size == 0 and signal_state_2 == 2 and price_break_upper and body_larger_than_range and is_bullish
+
+//========================== 策略3 ==============================
+
+//【策略变量】
+var bool rebound_tracking = false // 策略3: 底部反弹跟踪状态
+
+//【状态1: 启动跟踪】
+// 一根K线完整处于"修正后的日线布林带下轨"下方
+strategy_3_start_tracking = barstate.isconfirmed and strategy.position_size == 0 and high < d_bb_lower
+if strategy_3_start_tracking
+    rebound_tracking := true
+
+//【状态2: 反弹信号】
+// 开盘低于修正后日线下轨, 收盘高于修正后日线下轨, 且涨幅不超过阈值
+rebound_rise_pct = open > 0 ? (close - open) / open : 0.0
+strategy_3_rebound_cross = barstate.isconfirmed and open < d_bb_lower and close > d_bb_lower
+
+//【交易信号】
+strategy_3_trade_signal = strategy.position_size == 0 and rebound_tracking and strategy_3_rebound_cross and rebound_rise_pct <= input_rebound_max_rise_pct
+
+//========================== 【多单入场逻辑】 ==============================
+
+if barstate.isconfirmed and in_backtest_range and strategy.position_size == 0 and strategy_alive
+    if strategy_1_trade_signal_1 and switch1
+        if ema_short_trend < 0.09
+            trade_qty := current_capital * input_leverage_ratio * input_capital_ratio / close //计算仓位
+        else    
+            trade_qty := current_capital * input_leverage_ratio * input_capital_ratio * 0.1 / close //计算仓位
+        output_msg := "策略1-底部反弹#" + str.tostring(current_capital,format = '#0.00')
+        alert_message_text := "OPEN|策略1-底部反弹|1|1"
+        strategy.entry("做多", strategy.long, comment=output_msg, qty = trade_qty, alert_message=alert_message_text)
+        position_count := 1
+        current_trade_type := "策略1"
+        trade_price := close
+        breakeven_price := trade_price * (1 + input_trade_fees * 2)
+    if strategy_1_trade_signal_2 and switch1
+        trade_qty := current_capital * input_leverage_ratio * input_capital_ratio / close //计算仓位
+        output_msg := "策略1-插针放量#" + str.tostring(current_capital,format = '#0.00')
+        alert_message_text := "OPEN|策略1-shadow|1|1"
+        strategy.entry("做多", strategy.long, comment=output_msg, qty = trade_qty, alert_message=alert_message_text)
+        position_count := 1
+        current_trade_type := "策略1"
+        trade_price := close
+        breakeven_price := trade_price * (1 + input_trade_fees * 2)
+    if strategy_2_trade_signal and switch2
+        trade_qty := current_capital * input_leverage_ratio * input_capital_ratio / close //计算仓位
+        output_msg := "策略2#" + str.tostring(current_capital,format = '#0.00')
+        alert_message_text := "OPEN|策略2-横盘突破|1|1"
+        strategy.entry("做多", strategy.long, comment=output_msg, qty = trade_qty, alert_message=alert_message_text)
+        position_count := 1
+        current_trade_type := "策略2"
+        trade_price := close
+        breakeven_price := trade_price * (1 + input_trade_fees * 2)
+    if strategy_3_trade_signal and switch3
+        trade_qty := current_capital * input_leverage_ratio * input_capital_ratio / close //计算仓位
+        output_msg := "策略3#" + str.tostring(current_capital,format = '#0.00')
+        alert_message_text := "OPEN|策略3-中期反弹|1|1"
+        strategy.entry("做多", strategy.long, comment=output_msg, qty = trade_qty, alert_message=alert_message_text)
+        position_count := 1
+        current_trade_type := "策略3"
+        trade_price := close
+        breakeven_price := trade_price * (1 + input_trade_fees * 2)
+
+//========================== 【多单出场逻辑】 ==============================
+
+if barstate.isconfirmed and strategy.position_size > 0
+        
+    // 计算当前收益率
+    price_change_ratio = (close - trade_price) / trade_price
+    current_profit_rate = price_change_ratio * input_leverage_ratio * input_capital_ratio
+
+    // 计算持仓时间
+    holding_bar_count += 1
+
+    // 多单平仓1:突破上轨后回落(策略1专用)
+    if close > math.min(bb_upper_4h, d_bb_upper)
+        tp_tracking_started := true  
+    if current_trade_type == "策略1" and tp_tracking_started[1] and is_bearish
+        output_msg := current_trade_type + "_平仓_突破回落"
+        alert_message_text := "CLOSE|策略1-突破回落|1"
+        strategy.close("做多", comment=output_msg, alert_message=alert_message_text)
+        trade_close := true
+        reverse_short_tracking := true //激活反手做空跟踪
+    
+    // 多单平仓2:突破双上轨缩量(策略2专用)
+    if current_trade_type == "策略2" and price_change_ratio >= 0.02 and high > math.max(d_bb_upper, bb_upper_4h) and is_small_volume
+        output_msg := current_trade_type + "_平仓_突破双上轨"
+        alert_message_text := "CLOSE|策略2-突破双上轨|1"
+        strategy.close("做多", comment=output_msg, alert_message=alert_message_text)
+        trade_close := true
+
+    // 多单平仓3:跌破成本价(策略2专用)
+    if price_change_ratio >= input_breakeven_loss_long
+        breakeven_tracking := true
+    if current_trade_type == "策略2" and breakeven_tracking and close <= trade_price * (1 + input_trade_fees * 2)
+        output_msg := current_trade_type + "_平仓_保本止损"
+        alert_message_text := "CLOSE|策略2-保本止损|1"
+        strategy.close("做多", comment=output_msg, alert_message=alert_message_text)
+        trade_close := true
+        reverse_short_tracking := true //激活反手做空跟踪
+
+    // 多单平仓4:突破上轨(策略3专用)
+    if current_trade_type == "策略3" and close > bb_upper_4h
+        output_msg := current_trade_type + "_平仓_突破上轨"
+        alert_message_text := "CLOSE|策略3-突破上轨|1"
+        strategy.close("做多", comment=output_msg, alert_message=alert_message_text)
+        trade_close := true
+
+    // 多单平仓5:固定止损(通用)
+    stop_loss_price := trade_price * (1 - input_stop_loss_long)  //计算止损价格
+    if close < stop_loss_price
+        output_msg := current_trade_type + "_平仓_固定止损"
+        alert_message_text := "CLOSE|固定止损|1"
+        strategy.close("做多", comment=output_msg, alert_message=alert_message_text)
+        trade_close := true
+        reverse_short_tracking := current_trade_type != "策略3" //激活反手做空跟踪
+                
+    // 多单平仓6:移动止盈(通用)
+    // 阶段1:收益率超过"一级持有收益率" & 突破布林带上轨 -> 计算移动止盈价
+    if price_change_ratio >= trailing_stop_continue_profit_1 and close >= bb_upper_4h
+        if not trailing_started
+            trailing_started := true
+            trailing_stop_price := close * (1 - trailing_stop_update_profit_1)
+        else if not trailing_second_stage and not trailing_third_stage
+            // 价格每上涨"止盈步长" -> 更新移动止盈价
+            if close >= trailing_stop_price * (1 + trailing_stop_update_profit_1)
+                trailing_stop_price := close * (1 - trailing_stop_update_profit_1)
+    
+    // 阶段2:收益率超过"二级持有收益率" -> 切换步长 -> 计算移动止盈价
+    if trailing_started and price_change_ratio >= trailing_stop_continue_profit_2
+        if not trailing_second_stage and not trailing_third_stage
+            trailing_second_stage := true
+            trailing_stop_price := close * (1 - trailing_stop_update_profit_2)
+        else if trailing_second_stage and not trailing_third_stage
+            // 价格每上涨"止盈步长" -> 更新移动止盈价
+            if close >= trailing_stop_price * (1 + trailing_stop_update_profit_2)
+                trailing_stop_price := close * (1 - trailing_stop_update_profit_2)
+    
+    // 阶段3:收益率超过"三级持有收益率" -> 切换步长 -> 计算移动止盈价
+    if trailing_started and price_change_ratio >= trailing_stop_continue_profit_3
+        if not trailing_third_stage
+            trailing_third_stage := true
+            trailing_stop_price := close * (1 - trailing_stop_update_profit_3)
+        else
+            // 价格每上涨"止盈步长" -> 更新移动止盈价
+            if close >= trailing_stop_price * (1 + trailing_stop_update_profit_3)
+                trailing_stop_price := close * (1 - trailing_stop_update_profit_3)
+        
+    // 阶段4:跌破移动止盈价 -> 触发移动止盈
+    if trailing_started and close < trailing_stop_price
+        output_msg := current_trade_type + "_平仓_移动止盈"
+        alert_message_text := "CLOSE|移动止盈|1"
+        strategy.close("做多", comment=output_msg)
+        trade_close := true
+                    
+    // 交易关闭
+    if trade_close
+        // 计算收益
+        buy_profit = trade_qty * (close - trade_price) - trade_qty * (close + trade_price) * input_trade_fees
+        // 更新资金池
+        current_capital := current_capital + buy_profit
+        // 计算策略收益率
+        strategy_profit_ratio := (current_capital - input_initial_capital) / input_initial_capital
+        // 资金池枯竭关闭策略
+        if current_capital < 0
+            strategy_alive := false
+        
+        // 清空变量
+        trade_close := false
+        position_count := 0
+        trade_price := na
+        breakeven_price := na
+        holding_bar_count := 0
+        output_msg := ""
+        stop_loss_price := na
+        current_trade_type := ""
+        alert_message_text := ""
+        // 重置状态机变量
+        signal_state_1 := 0
+        signal_state_2 := 0
+        consolidation_count := 0
+        rebound_tracking := false
+        // 重置止盈跟踪变量
+        tp_tracking_started := false
+        breakeven_tracking := false
+        // 重置移动止盈变量
+        trailing_started := false
+        trailing_stop_price := na
+        trailing_second_stage := false
+        trailing_third_stage := false
+
+//========================== 策略4 ============================== 
+
+//【交易信号】
+reverse_short_signal = reverse_short_tracking
+
+//========================== 【空单入场逻辑】 ==============================
+
+if barstate.isconfirmed and in_backtest_range and strategy.position_size == 0 and strategy_alive
+    if reverse_short_signal and switch4
+        trade_qty := current_capital * input_leverage_ratio * input_capital_ratio / close
+        output_msg := "策略4#" + str.tostring(current_capital, format = '#0.00')
+        alert_message_text := "OPEN|策略4|1|1"
+        strategy.entry("做空", strategy.short, comment=output_msg, qty=trade_qty, alert_message=alert_message_text)
+        position_count := 1
+        current_trade_type := "策略4"
+        trade_price := close
+        breakeven_price := trade_price * (1 - input_trade_fees * 2)
+
+//========================== 【空单出场逻辑】 ==============================
+
+if barstate.isconfirmed and strategy.position_size < 0
+
+    // 计算持仓时间
+    holding_bar_count += 1
+
+    // 做空平仓1: 价格跌破当前周期布林带下轨
+    if close < bb_lower_4h
+        output_msg := current_trade_type + "_平仓_跌破下轨"
+        alert_message_text := "CLOSE|反手-跌破下轨|1"
+        strategy.close("做空", comment=output_msg, alert_message=alert_message_text)
+        trade_close := true
+
+    // 做空平仓2: 利润回撤止盈
+    short_price_change_ratio = (trade_price - close) / trade_price
+    if short_price_change_ratio >= input_breakeven_loss_short
+        breakeven_tracking := true
+    if breakeven_tracking and short_price_change_ratio <= input_breakeven_exit_short
+        output_msg := current_trade_type + "_平仓_利润回撤"
+        alert_message_text := "CLOSE|反手-利润回撤|1"
+        strategy.close("做空", comment=output_msg, alert_message=alert_message_text)
+        trade_close := true
+
+    // 做空平仓3: 固定止损
+    stop_loss_price := trade_price * (1 + input_stop_loss_short)
+    if close > stop_loss_price
+        output_msg := current_trade_type + "_平仓_固定止损"
+        alert_message_text := "CLOSE|反手-固定止损|1"
+        strategy.close("做空", comment=output_msg, alert_message=alert_message_text)
+        trade_close := true
+
+    // 做空交易关闭
+    if trade_close
+        // 计算收益(做空: 高卖低买)
+        short_profit = trade_qty * (trade_price - close) - trade_qty * (close + trade_price) * input_trade_fees
+        current_capital := current_capital + short_profit
+        strategy_profit_ratio := (current_capital - input_initial_capital) / input_initial_capital
+        if current_capital < 0
+            strategy_alive := false
+
+        // 清空变量
+        trade_close := false
+        position_count := 0
+        trade_price := na
+        breakeven_price := na
+        holding_bar_count := 0
+        output_msg := ""
+        stop_loss_price := na
+        current_trade_type := ""
+        alert_message_text := ""
+        reverse_short_tracking := false
+        breakeven_tracking := false
+
+//========================== 绘图 ==============================
+
+// 4小时布林带
+plot(bb_upper_4h, "4H布林上轨", color=color.new(color.blue, 70), linewidth=1)
+plot(bb_middle_4h, "4H布林中轨", color=color.new(color.blue, 50), linewidth=1)
+plot(bb_lower_4h, "4H布林下轨", color=color.new(color.blue, 70), linewidth=1)
+
+// 日线布林带
+plot(d_bb_upper, "修正后日线布林上轨", color=color.new(color.purple, 50), linewidth=2, style=plot.style_stepline, display=display.none)
+plot(d_bb_middle, "修正后日线布林中轨", color=color.new(color.purple, 30), linewidth=2, style=plot.style_stepline, display=display.none)
+plot(d_bb_lower, "修正后日线布林下轨", color=color.new(color.purple, 50), linewidth=2, style=plot.style_stepline, display=display.none)
+
+plot(d_bb_up, "日线布林上轨", color=color.new(color.orange, 70), linewidth=2, style=plot.style_stepline)
+plot(d_bb_mid, "日线布林中轨", color=color.new(color.orange, 50), linewidth=2, style=plot.style_stepline)
+plot(d_bb_low, "日线布林下轨", color=color.new(color.orange, 70), linewidth=2, style=plot.style_stepline)

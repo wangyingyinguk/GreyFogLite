@@ -1,0 +1,2909 @@
+{
+  "groups": {
+    "做多-修复反弹": {
+      "mode_results": {
+        "big_loss": {
+          "states": [
+            {
+              "id": "A",
+              "name": "理想",
+              "color": "#10b981",
+              "emoji": "🟢",
+              "default_position": 130,
+              "rule_source": "opportunity",
+              "conditions": [],
+              "condition_text": "无匹配交易",
+              "stats": {
+                "count": 0,
+                "win_rate": 0,
+                "avg_pnl": 0,
+                "total_pnl": 0,
+                "actual_danger_count": 0
+              }
+            },
+            {
+              "id": "B",
+              "name": "一般",
+              "color": "#3b82f6",
+              "emoji": "🔵",
+              "default_position": 100,
+              "rule_source": "default",
+              "conditions": [],
+              "condition_text": "其他所有交易",
+              "stats": {
+                "count": 17,
+                "win_rate": 64.7,
+                "avg_pnl": 2.992,
+                "total_pnl": 50.86,
+                "actual_danger_count": 0
+              }
+            },
+            {
+              "id": "C",
+              "name": "恐惧",
+              "color": "#f59e0b",
+              "emoji": "🟡",
+              "default_position": 80,
+              "rule_source": "danger",
+              "conditions": [],
+              "condition_text": "无匹配交易",
+              "stats": {
+                "count": 0,
+                "win_rate": 0,
+                "avg_pnl": 0,
+                "total_pnl": 0,
+                "actual_danger_count": 0
+              }
+            },
+            {
+              "id": "D",
+              "name": "极度恐惧",
+              "color": "#dc2626",
+              "emoji": "🔴",
+              "default_position": 50,
+              "rule_source": "danger",
+              "conditions": [
+                {
+                  "feature": "btc_return_pct.1W",
+                  "feature_label": "BTC同期涨跌%.1W",
+                  "op": "le",
+                  "threshold": -3.7871,
+                  "description": "BTC同期涨跌%.1W ≤ -3.79（BTC下跌）"
+                }
+              ],
+              "condition_text": "BTC同期涨跌%.1W ≤ -3.79（BTC下跌）",
+              "stats": {
+                "count": 18,
+                "win_rate": 55.6,
+                "avg_pnl": 1.697,
+                "total_pnl": 30.54,
+                "actual_danger_count": 5
+              }
+            }
+          ],
+          "trade_states": {
+            "9": "B",
+            "23": "B",
+            "30": "B",
+            "60": "D",
+            "65": "B",
+            "85": "D",
+            "87": "D",
+            "91": "B",
+            "94": "D",
+            "97": "B",
+            "102": "D",
+            "104": "B",
+            "110": "D",
+            "126": "D",
+            "132": "B",
+            "139": "D",
+            "148": "D",
+            "150": "D",
+            "152": "B",
+            "157": "D",
+            "175": "B",
+            "186": "B",
+            "188": "D",
+            "196": "D",
+            "202": "B",
+            "206": "B",
+            "226": "B",
+            "231": "B",
+            "235": "D",
+            "258": "D",
+            "262": "D",
+            "264": "D",
+            "269": "B",
+            "273": "B",
+            "276": "D"
+          },
+          "danger_labels": {
+            "9": false,
+            "23": false,
+            "30": false,
+            "60": false,
+            "65": false,
+            "85": false,
+            "87": false,
+            "91": false,
+            "94": false,
+            "97": false,
+            "102": true,
+            "104": false,
+            "110": false,
+            "126": true,
+            "132": false,
+            "139": false,
+            "148": false,
+            "150": false,
+            "152": false,
+            "157": false,
+            "175": false,
+            "186": false,
+            "188": false,
+            "196": true,
+            "202": false,
+            "206": false,
+            "226": false,
+            "231": false,
+            "235": false,
+            "258": true,
+            "262": false,
+            "264": true,
+            "269": false,
+            "273": false,
+            "276": false
+          }
+        },
+        "streak": {
+          "states": [
+            {
+              "id": "A",
+              "name": "理想",
+              "color": "#10b981",
+              "emoji": "🟢",
+              "default_position": 130,
+              "rule_source": "opportunity",
+              "conditions": [],
+              "condition_text": "无匹配交易",
+              "stats": {
+                "count": 0,
+                "win_rate": 0,
+                "avg_pnl": 0,
+                "total_pnl": 0,
+                "actual_danger_count": 0
+              }
+            },
+            {
+              "id": "B",
+              "name": "一般",
+              "color": "#3b82f6",
+              "emoji": "🔵",
+              "default_position": 100,
+              "rule_source": "default",
+              "conditions": [],
+              "condition_text": "其他所有交易",
+              "stats": {
+                "count": 35,
+                "win_rate": 60.0,
+                "avg_pnl": 2.326,
+                "total_pnl": 81.4,
+                "actual_danger_count": 1
+              }
+            },
+            {
+              "id": "C",
+              "name": "恐惧",
+              "color": "#f59e0b",
+              "emoji": "🟡",
+              "default_position": 80,
+              "rule_source": "danger",
+              "conditions": [],
+              "condition_text": "无匹配交易",
+              "stats": {
+                "count": 0,
+                "win_rate": 0,
+                "avg_pnl": 0,
+                "total_pnl": 0,
+                "actual_danger_count": 0
+              }
+            },
+            {
+              "id": "D",
+              "name": "极度恐惧",
+              "color": "#dc2626",
+              "emoji": "🔴",
+              "default_position": 50,
+              "rule_source": "danger",
+              "conditions": [],
+              "condition_text": "无匹配交易",
+              "stats": {
+                "count": 0,
+                "win_rate": 0,
+                "avg_pnl": 0,
+                "total_pnl": 0,
+                "actual_danger_count": 0
+              }
+            }
+          ],
+          "trade_states": {
+            "9": "B",
+            "23": "B",
+            "30": "B",
+            "60": "B",
+            "65": "B",
+            "85": "B",
+            "87": "B",
+            "91": "B",
+            "94": "B",
+            "97": "B",
+            "102": "B",
+            "104": "B",
+            "110": "B",
+            "126": "B",
+            "132": "B",
+            "139": "B",
+            "148": "B",
+            "150": "B",
+            "152": "B",
+            "157": "B",
+            "175": "B",
+            "186": "B",
+            "188": "B",
+            "196": "B",
+            "202": "B",
+            "206": "B",
+            "226": "B",
+            "231": "B",
+            "235": "B",
+            "258": "B",
+            "262": "B",
+            "264": "B",
+            "269": "B",
+            "273": "B",
+            "276": "B"
+          },
+          "danger_labels": {
+            "9": false,
+            "23": false,
+            "30": false,
+            "60": false,
+            "65": false,
+            "85": false,
+            "87": false,
+            "91": false,
+            "94": false,
+            "97": false,
+            "102": false,
+            "104": false,
+            "110": false,
+            "126": false,
+            "132": false,
+            "139": false,
+            "148": false,
+            "150": false,
+            "152": false,
+            "157": false,
+            "175": false,
+            "186": false,
+            "188": false,
+            "196": false,
+            "202": false,
+            "206": false,
+            "226": false,
+            "231": false,
+            "235": false,
+            "258": true,
+            "262": false,
+            "264": false,
+            "269": false,
+            "273": false,
+            "276": false
+          }
+        }
+      },
+      "danger_tree": {
+        "rules": [],
+        "accuracy": 0,
+        "feature_importance": [],
+        "used_features": []
+      },
+      "opportunity_tree": {
+        "rules": [],
+        "accuracy": 0,
+        "feature_importance": [],
+        "used_features": []
+      },
+      "danger_trees": {
+        "big_loss": {
+          "rules": [
+            {
+              "leaf_id": 1,
+              "conditions": [
+                {
+                  "feature": "btc_return_pct.1W",
+                  "feature_label": "BTC同期涨跌%.1W",
+                  "op": "le",
+                  "threshold": -3.7871,
+                  "description": "BTC同期涨跌%.1W ≤ -3.79（BTC下跌）"
+                }
+              ],
+              "condition_text": "BTC同期涨跌%.1W ≤ -3.79（BTC下跌）",
+              "sample_count": 18,
+              "positive_rate": 27.8,
+              "positive_count": 5
+            },
+            {
+              "leaf_id": 2,
+              "conditions": [
+                {
+                  "feature": "btc_return_pct.1W",
+                  "feature_label": "BTC同期涨跌%.1W",
+                  "op": "gt",
+                  "threshold": -3.7871,
+                  "description": "BTC同期涨跌%.1W > -3.79（BTC上涨）"
+                }
+              ],
+              "condition_text": "BTC同期涨跌%.1W > -3.79（BTC上涨）",
+              "sample_count": 17,
+              "positive_rate": 0.0,
+              "positive_count": 0
+            }
+          ],
+          "accuracy": 62.9,
+          "validation": null,
+          "feature_importance": [
+            {
+              "feature": "btc_return_pct.1W",
+              "label": "BTC同期涨跌%.1W",
+              "importance": 1.0
+            }
+          ],
+          "used_features": [
+            "btc_return_pct.1W"
+          ],
+          "positive_count": 5,
+          "positive_rate": 14.3
+        },
+        "streak": {
+          "rules": [],
+          "accuracy": 0,
+          "feature_importance": [],
+          "used_features": []
+        }
+      },
+      "feature_ranking": [],
+      "total_trades": 35,
+      "outcome_stats": {
+        "danger_count": 1,
+        "danger_rate": 2.9,
+        "opportunity_count": 2,
+        "opportunity_rate": 5.7
+      },
+      "active_danger_mode": "streak",
+      "analyzed_at": "2026-04-20 10:47"
+    },
+    "做多-横盘突破": {
+      "mode_results": {
+        "big_loss": {
+          "states": [
+            {
+              "id": "A",
+              "name": "理想",
+              "color": "#10b981",
+              "emoji": "🟢",
+              "default_position": 130,
+              "rule_source": "opportunity",
+              "conditions": [
+                {
+                  "feature": "volume_ratio.1W",
+                  "feature_label": "成交量比.1W",
+                  "op": "le",
+                  "threshold": 0.916,
+                  "description": "成交量比.1W ≤ 0.92（缩量）"
+                },
+                {
+                  "feature": "di_spread.1D",
+                  "feature_label": "DI差值.1D",
+                  "op": "gt",
+                  "threshold": -0.8015,
+                  "description": "DI差值.1D > -0.80（多头强势）"
+                }
+              ],
+              "condition_text": "成交量比.1W ≤ 0.92（缩量） AND DI差值.1D > -0.80（多头强势）",
+              "stats": {
+                "count": 18,
+                "win_rate": 77.8,
+                "avg_pnl": 20.619,
+                "total_pnl": 371.15,
+                "actual_danger_count": 0
+              }
+            },
+            {
+              "id": "B",
+              "name": "一般",
+              "color": "#3b82f6",
+              "emoji": "🔵",
+              "default_position": 100,
+              "rule_source": "default",
+              "conditions": [],
+              "condition_text": "其他所有交易",
+              "stats": {
+                "count": 51,
+                "win_rate": 35.3,
+                "avg_pnl": 2.186,
+                "total_pnl": 111.48,
+                "actual_danger_count": 2
+              }
+            },
+            {
+              "id": "C",
+              "name": "恐惧",
+              "color": "#f59e0b",
+              "emoji": "🟡",
+              "default_position": 80,
+              "rule_source": "danger",
+              "conditions": [
+                {
+                  "feature": "ema15_slope_pct.1D",
+                  "feature_label": "EMA15斜率%.1D",
+                  "op": "le",
+                  "threshold": 1.1204,
+                  "description": "EMA15斜率%.1D ≤ 1.12（EMA加速下行）"
+                },
+                {
+                  "feature": "volume_ratio.1D",
+                  "feature_label": "成交量比.1D",
+                  "op": "le",
+                  "threshold": 0.9069,
+                  "description": "成交量比.1D ≤ 0.91（缩量）"
+                }
+              ],
+              "condition_text": "EMA15斜率%.1D ≤ 1.12（EMA加速下行） AND 成交量比.1D ≤ 0.91（缩量）",
+              "stats": {
+                "count": 19,
+                "win_rate": 52.6,
+                "avg_pnl": 8.386,
+                "total_pnl": 159.33,
+                "actual_danger_count": 4
+              }
+            },
+            {
+              "id": "D",
+              "name": "极度恐惧",
+              "color": "#dc2626",
+              "emoji": "🔴",
+              "default_position": 50,
+              "rule_source": "danger",
+              "conditions": [
+                {
+                  "feature": "ema15_slope_pct.1D",
+                  "feature_label": "EMA15斜率%.1D",
+                  "op": "gt",
+                  "threshold": 1.1204,
+                  "description": "EMA15斜率%.1D > 1.12（EMA加速上行）"
+                },
+                {
+                  "feature": "ema_trend_long.1D",
+                  "feature_label": "价格vs EMA200%.1D",
+                  "op": "le",
+                  "threshold": 52.5308,
+                  "description": "价格vs EMA200%.1D ≤ 52.53（长期偏空）"
+                }
+              ],
+              "condition_text": "EMA15斜率%.1D > 1.12（EMA加速上行） AND 价格vs EMA200%.1D ≤ 52.53（长期偏空）",
+              "stats": {
+                "count": 34,
+                "win_rate": 29.4,
+                "avg_pnl": -0.066,
+                "total_pnl": -2.23,
+                "actual_danger_count": 15
+              }
+            }
+          ],
+          "trade_states": {
+            "1": "A",
+            "2": "D",
+            "3": "D",
+            "5": "D",
+            "7": "C",
+            "11": "B",
+            "13": "D",
+            "14": "C",
+            "15": "D",
+            "16": "D",
+            "18": "B",
+            "20": "A",
+            "21": "B",
+            "25": "A",
+            "26": "B",
+            "28": "B",
+            "32": "B",
+            "34": "B",
+            "36": "A",
+            "37": "B",
+            "39": "C",
+            "40": "D",
+            "41": "A",
+            "43": "A",
+            "44": "A",
+            "46": "A",
+            "47": "B",
+            "48": "B",
+            "50": "B",
+            "52": "B",
+            "54": "A",
+            "56": "B",
+            "57": "A",
+            "58": "C",
+            "59": "C",
+            "62": "B",
+            "68": "D",
+            "69": "D",
+            "71": "D",
+            "73": "A",
+            "75": "B",
+            "76": "D",
+            "78": "B",
+            "80": "A",
+            "83": "C",
+            "96": "B",
+            "99": "B",
+            "100": "D",
+            "107": "B",
+            "108": "B",
+            "112": "B",
+            "113": "D",
+            "114": "D",
+            "116": "D",
+            "118": "C",
+            "120": "B",
+            "123": "C",
+            "124": "D",
+            "128": "B",
+            "130": "C",
+            "134": "B",
+            "135": "D",
+            "137": "D",
+            "142": "A",
+            "143": "D",
+            "144": "C",
+            "146": "B",
+            "154": "C",
+            "156": "B",
+            "160": "B",
+            "161": "B",
+            "163": "C",
+            "164": "D",
+            "166": "D",
+            "167": "B",
+            "169": "B",
+            "170": "D",
+            "172": "C",
+            "174": "C",
+            "177": "A",
+            "178": "B",
+            "180": "B",
+            "182": "B",
+            "184": "B",
+            "190": "C",
+            "191": "D",
+            "193": "D",
+            "199": "B",
+            "204": "B",
+            "209": "B",
+            "211": "D",
+            "213": "B",
+            "215": "B",
+            "216": "B",
+            "218": "C",
+            "219": "D",
+            "221": "D",
+            "224": "B",
+            "228": "B",
+            "233": "B",
+            "237": "C",
+            "240": "B",
+            "241": "C",
+            "242": "D",
+            "244": "B",
+            "246": "A",
+            "247": "B",
+            "250": "A",
+            "251": "B",
+            "252": "B",
+            "254": "A",
+            "256": "D",
+            "260": "B",
+            "267": "B",
+            "271": "B",
+            "272": "A",
+            "278": "C",
+            "280": "D",
+            "282": "D",
+            "283": "D",
+            "285": "D",
+            "287": "D"
+          },
+          "danger_labels": {
+            "1": false,
+            "2": false,
+            "3": true,
+            "5": false,
+            "7": true,
+            "11": false,
+            "13": false,
+            "14": false,
+            "15": false,
+            "16": true,
+            "18": false,
+            "20": false,
+            "21": false,
+            "25": false,
+            "26": false,
+            "28": false,
+            "32": false,
+            "34": false,
+            "36": false,
+            "37": true,
+            "39": false,
+            "40": false,
+            "41": false,
+            "43": false,
+            "44": false,
+            "46": false,
+            "47": false,
+            "48": false,
+            "50": true,
+            "52": false,
+            "54": false,
+            "56": false,
+            "57": false,
+            "58": false,
+            "59": false,
+            "62": false,
+            "68": false,
+            "69": false,
+            "71": false,
+            "73": false,
+            "75": false,
+            "76": true,
+            "78": false,
+            "80": false,
+            "83": false,
+            "96": false,
+            "99": false,
+            "100": false,
+            "107": false,
+            "108": false,
+            "112": false,
+            "113": false,
+            "114": true,
+            "116": false,
+            "118": true,
+            "120": false,
+            "123": false,
+            "124": true,
+            "128": false,
+            "130": false,
+            "134": false,
+            "135": true,
+            "137": true,
+            "142": false,
+            "143": false,
+            "144": true,
+            "146": false,
+            "154": false,
+            "156": false,
+            "160": false,
+            "161": false,
+            "163": false,
+            "164": false,
+            "166": false,
+            "167": false,
+            "169": false,
+            "170": true,
+            "172": false,
+            "174": false,
+            "177": false,
+            "178": false,
+            "180": false,
+            "182": false,
+            "184": false,
+            "190": false,
+            "191": true,
+            "193": true,
+            "199": false,
+            "204": false,
+            "209": false,
+            "211": true,
+            "213": false,
+            "215": false,
+            "216": false,
+            "218": false,
+            "219": false,
+            "221": true,
+            "224": false,
+            "228": false,
+            "233": false,
+            "237": true,
+            "240": false,
+            "241": false,
+            "242": true,
+            "244": false,
+            "246": false,
+            "247": false,
+            "250": false,
+            "251": false,
+            "252": false,
+            "254": false,
+            "256": true,
+            "260": false,
+            "267": false,
+            "271": false,
+            "272": false,
+            "278": false,
+            "280": false,
+            "282": false,
+            "283": true,
+            "285": false,
+            "287": false
+          }
+        },
+        "streak": {
+          "states": [
+            {
+              "id": "A",
+              "name": "理想",
+              "color": "#10b981",
+              "emoji": "🟢",
+              "default_position": 130,
+              "rule_source": "opportunity",
+              "conditions": [
+                {
+                  "feature": "volume_ratio.1W",
+                  "feature_label": "成交量比.1W",
+                  "op": "le",
+                  "threshold": 0.916,
+                  "description": "成交量比.1W ≤ 0.92（缩量）"
+                },
+                {
+                  "feature": "di_spread.1D",
+                  "feature_label": "DI差值.1D",
+                  "op": "gt",
+                  "threshold": -0.8015,
+                  "description": "DI差值.1D > -0.80（多头强势）"
+                }
+              ],
+              "condition_text": "成交量比.1W ≤ 0.92（缩量） AND DI差值.1D > -0.80（多头强势）",
+              "stats": {
+                "count": 22,
+                "win_rate": 72.7,
+                "avg_pnl": 20.282,
+                "total_pnl": 446.2,
+                "actual_danger_count": 0
+              }
+            },
+            {
+              "id": "B",
+              "name": "一般",
+              "color": "#3b82f6",
+              "emoji": "🔵",
+              "default_position": 100,
+              "rule_source": "default",
+              "conditions": [],
+              "condition_text": "其他所有交易",
+              "stats": {
+                "count": 57,
+                "win_rate": 36.8,
+                "avg_pnl": 2.284,
+                "total_pnl": 130.19,
+                "actual_danger_count": 0
+              }
+            },
+            {
+              "id": "C",
+              "name": "恐惧",
+              "color": "#f59e0b",
+              "emoji": "🟡",
+              "default_position": 80,
+              "rule_source": "danger",
+              "conditions": [
+                {
+                  "feature": "ema15_slope_pct.1D",
+                  "feature_label": "EMA15斜率%.1D",
+                  "op": "le",
+                  "threshold": 1.1769,
+                  "description": "EMA15斜率%.1D ≤ 1.18（EMA加速下行）"
+                },
+                {
+                  "feature": "macd_cross_dist.1W",
+                  "feature_label": "MACD金死叉距离.1W",
+                  "op": "le",
+                  "threshold": 20.5,
+                  "description": "MACD金死叉距离.1W ≤ 20.50（接近交叉）"
+                }
+              ],
+              "condition_text": "EMA15斜率%.1D ≤ 1.18（EMA加速下行） AND MACD金死叉距离.1W ≤ 20.50（接近交叉）",
+              "stats": {
+                "count": 10,
+                "win_rate": 50.0,
+                "avg_pnl": 5.622,
+                "total_pnl": 56.22,
+                "actual_danger_count": 1
+              }
+            },
+            {
+              "id": "D",
+              "name": "极度恐惧",
+              "color": "#dc2626",
+              "emoji": "🔴",
+              "default_position": 50,
+              "rule_source": "danger",
+              "conditions": [
+                {
+                  "feature": "ema15_slope_pct.1D",
+                  "feature_label": "EMA15斜率%.1D",
+                  "op": "gt",
+                  "threshold": 1.1769,
+                  "description": "EMA15斜率%.1D > 1.18（EMA加速上行）"
+                },
+                {
+                  "feature": "ema_trend_long.1D",
+                  "feature_label": "价格vs EMA200%.1D",
+                  "op": "le",
+                  "threshold": 52.5308,
+                  "description": "价格vs EMA200%.1D ≤ 52.53（长期偏空）"
+                }
+              ],
+              "condition_text": "EMA15斜率%.1D > 1.18（EMA加速上行） AND 价格vs EMA200%.1D ≤ 52.53（长期偏空）",
+              "stats": {
+                "count": 33,
+                "win_rate": 30.3,
+                "avg_pnl": 0.216,
+                "total_pnl": 7.12,
+                "actual_danger_count": 8
+              }
+            }
+          ],
+          "trade_states": {
+            "1": "A",
+            "2": "D",
+            "3": "D",
+            "5": "D",
+            "7": "B",
+            "11": "B",
+            "13": "D",
+            "14": "B",
+            "15": "D",
+            "16": "D",
+            "18": "B",
+            "20": "A",
+            "21": "B",
+            "25": "A",
+            "26": "B",
+            "28": "B",
+            "32": "C",
+            "34": "B",
+            "36": "A",
+            "37": "B",
+            "39": "A",
+            "40": "D",
+            "41": "A",
+            "43": "A",
+            "44": "A",
+            "46": "A",
+            "47": "B",
+            "48": "B",
+            "50": "B",
+            "52": "B",
+            "54": "A",
+            "56": "B",
+            "57": "A",
+            "58": "C",
+            "59": "C",
+            "62": "B",
+            "68": "D",
+            "69": "D",
+            "71": "D",
+            "73": "A",
+            "75": "B",
+            "76": "D",
+            "78": "B",
+            "80": "A",
+            "83": "B",
+            "96": "B",
+            "99": "B",
+            "100": "D",
+            "107": "B",
+            "108": "B",
+            "112": "B",
+            "113": "D",
+            "114": "D",
+            "116": "D",
+            "118": "B",
+            "120": "B",
+            "123": "B",
+            "124": "D",
+            "128": "B",
+            "130": "A",
+            "134": "C",
+            "135": "D",
+            "137": "C",
+            "142": "C",
+            "143": "D",
+            "144": "C",
+            "146": "C",
+            "154": "A",
+            "156": "B",
+            "160": "B",
+            "161": "B",
+            "163": "B",
+            "164": "D",
+            "166": "D",
+            "167": "B",
+            "169": "B",
+            "170": "D",
+            "172": "B",
+            "174": "B",
+            "177": "A",
+            "178": "B",
+            "180": "B",
+            "182": "C",
+            "184": "C",
+            "190": "A",
+            "191": "D",
+            "193": "D",
+            "199": "B",
+            "204": "B",
+            "209": "B",
+            "211": "D",
+            "213": "B",
+            "215": "B",
+            "216": "B",
+            "218": "B",
+            "219": "D",
+            "221": "D",
+            "224": "B",
+            "228": "B",
+            "233": "B",
+            "237": "B",
+            "240": "B",
+            "241": "A",
+            "242": "D",
+            "244": "B",
+            "246": "A",
+            "247": "B",
+            "250": "A",
+            "251": "B",
+            "252": "B",
+            "254": "A",
+            "256": "D",
+            "260": "B",
+            "267": "B",
+            "271": "B",
+            "272": "A",
+            "278": "B",
+            "280": "D",
+            "282": "D",
+            "283": "D",
+            "285": "D",
+            "287": "D"
+          },
+          "danger_labels": {
+            "1": false,
+            "2": false,
+            "3": true,
+            "5": false,
+            "7": false,
+            "11": false,
+            "13": false,
+            "14": false,
+            "15": false,
+            "16": false,
+            "18": false,
+            "20": false,
+            "21": false,
+            "25": false,
+            "26": false,
+            "28": false,
+            "32": false,
+            "34": false,
+            "36": false,
+            "37": false,
+            "39": false,
+            "40": false,
+            "41": false,
+            "43": false,
+            "44": false,
+            "46": false,
+            "47": false,
+            "48": false,
+            "50": false,
+            "52": false,
+            "54": false,
+            "56": false,
+            "57": false,
+            "58": false,
+            "59": false,
+            "62": false,
+            "68": false,
+            "69": false,
+            "71": false,
+            "73": false,
+            "75": false,
+            "76": true,
+            "78": false,
+            "80": false,
+            "83": false,
+            "96": false,
+            "99": false,
+            "100": false,
+            "107": false,
+            "108": false,
+            "112": false,
+            "113": false,
+            "114": true,
+            "116": false,
+            "118": false,
+            "120": false,
+            "123": false,
+            "124": true,
+            "128": false,
+            "130": false,
+            "134": false,
+            "135": false,
+            "137": false,
+            "142": false,
+            "143": false,
+            "144": true,
+            "146": false,
+            "154": false,
+            "156": false,
+            "160": false,
+            "161": false,
+            "163": false,
+            "164": false,
+            "166": false,
+            "167": false,
+            "169": false,
+            "170": false,
+            "172": false,
+            "174": false,
+            "177": false,
+            "178": false,
+            "180": false,
+            "182": false,
+            "184": false,
+            "190": false,
+            "191": true,
+            "193": false,
+            "199": false,
+            "204": false,
+            "209": false,
+            "211": false,
+            "213": false,
+            "215": false,
+            "216": false,
+            "218": false,
+            "219": false,
+            "221": true,
+            "224": false,
+            "228": false,
+            "233": false,
+            "237": false,
+            "240": false,
+            "241": false,
+            "242": false,
+            "244": false,
+            "246": false,
+            "247": false,
+            "250": false,
+            "251": false,
+            "252": false,
+            "254": false,
+            "256": true,
+            "260": false,
+            "267": false,
+            "271": false,
+            "272": false,
+            "278": false,
+            "280": false,
+            "282": false,
+            "283": true,
+            "285": false,
+            "287": false
+          }
+        }
+      },
+      "danger_tree": {
+        "rules": [
+          {
+            "leaf_id": 2,
+            "conditions": [
+              {
+                "feature": "ema15_slope_pct.1D",
+                "feature_label": "EMA15斜率%.1D",
+                "op": "le",
+                "threshold": 1.1769,
+                "description": "EMA15斜率%.1D ≤ 1.18（EMA加速下行）"
+              },
+              {
+                "feature": "macd_cross_dist.1W",
+                "feature_label": "MACD金死叉距离.1W",
+                "op": "le",
+                "threshold": 20.5,
+                "description": "MACD金死叉距离.1W ≤ 20.50（接近交叉）"
+              }
+            ],
+            "condition_text": "EMA15斜率%.1D ≤ 1.18（EMA加速下行） AND MACD金死叉距离.1W ≤ 20.50（接近交叉）",
+            "sample_count": 65,
+            "positive_rate": 0.0,
+            "positive_count": 0
+          },
+          {
+            "leaf_id": 3,
+            "conditions": [
+              {
+                "feature": "ema15_slope_pct.1D",
+                "feature_label": "EMA15斜率%.1D",
+                "op": "le",
+                "threshold": 1.1769,
+                "description": "EMA15斜率%.1D ≤ 1.18（EMA加速下行）"
+              },
+              {
+                "feature": "macd_cross_dist.1W",
+                "feature_label": "MACD金死叉距离.1W",
+                "op": "gt",
+                "threshold": 20.5,
+                "description": "MACD金死叉距离.1W > 20.50（远离交叉）"
+              }
+            ],
+            "condition_text": "EMA15斜率%.1D ≤ 1.18（EMA加速下行） AND MACD金死叉距离.1W > 20.50（远离交叉）",
+            "sample_count": 10,
+            "positive_rate": 10.0,
+            "positive_count": 1
+          },
+          {
+            "leaf_id": 5,
+            "conditions": [
+              {
+                "feature": "ema15_slope_pct.1D",
+                "feature_label": "EMA15斜率%.1D",
+                "op": "gt",
+                "threshold": 1.1769,
+                "description": "EMA15斜率%.1D > 1.18（EMA加速上行）"
+              },
+              {
+                "feature": "ema_trend_long.1D",
+                "feature_label": "价格vs EMA200%.1D",
+                "op": "le",
+                "threshold": 52.5308,
+                "description": "价格vs EMA200%.1D ≤ 52.53（长期偏空）"
+              }
+            ],
+            "condition_text": "EMA15斜率%.1D > 1.18（EMA加速上行） AND 价格vs EMA200%.1D ≤ 52.53（长期偏空）",
+            "sample_count": 33,
+            "positive_rate": 24.2,
+            "positive_count": 8
+          },
+          {
+            "leaf_id": 6,
+            "conditions": [
+              {
+                "feature": "ema15_slope_pct.1D",
+                "feature_label": "EMA15斜率%.1D",
+                "op": "gt",
+                "threshold": 1.1769,
+                "description": "EMA15斜率%.1D > 1.18（EMA加速上行）"
+              },
+              {
+                "feature": "ema_trend_long.1D",
+                "feature_label": "价格vs EMA200%.1D",
+                "op": "gt",
+                "threshold": 52.5308,
+                "description": "价格vs EMA200%.1D > 52.53（长期偏多）"
+              }
+            ],
+            "condition_text": "EMA15斜率%.1D > 1.18（EMA加速上行） AND 价格vs EMA200%.1D > 52.53（长期偏多）",
+            "sample_count": 14,
+            "positive_rate": 0.0,
+            "positive_count": 0
+          }
+        ],
+        "accuracy": 72.1,
+        "validation": {
+          "train_accuracy": 83.5,
+          "test_accuracy": 70.3,
+          "overfit_gap": 13.2,
+          "is_reliable": false,
+          "train_size": 85,
+          "test_size": 37
+        },
+        "feature_importance": [
+          {
+            "feature": "ema15_slope_pct.1D",
+            "label": "EMA15斜率%.1D",
+            "importance": 0.566
+          },
+          {
+            "feature": "ema_trend_long.1D",
+            "label": "价格vs EMA200%.1D",
+            "importance": 0.258
+          },
+          {
+            "feature": "macd_cross_dist.1W",
+            "label": "MACD金死叉距离.1W",
+            "importance": 0.176
+          }
+        ],
+        "used_features": [
+          "ema15_slope_pct.1D",
+          "ema_trend_long.1D",
+          "macd_cross_dist.1W"
+        ],
+        "positive_count": 9,
+        "positive_rate": 7.4
+      },
+      "opportunity_tree": {
+        "rules": [
+          {
+            "leaf_id": 2,
+            "conditions": [
+              {
+                "feature": "volume_ratio.1W",
+                "feature_label": "成交量比.1W",
+                "op": "le",
+                "threshold": 0.916,
+                "description": "成交量比.1W ≤ 0.92（缩量）"
+              },
+              {
+                "feature": "di_spread.1D",
+                "feature_label": "DI差值.1D",
+                "op": "le",
+                "threshold": -0.8015,
+                "description": "DI差值.1D ≤ -0.80（空头强势）"
+              }
+            ],
+            "condition_text": "成交量比.1W ≤ 0.92（缩量） AND DI差值.1D ≤ -0.80（空头强势）",
+            "sample_count": 25,
+            "positive_rate": 0.0,
+            "positive_count": 0
+          },
+          {
+            "leaf_id": 3,
+            "conditions": [
+              {
+                "feature": "volume_ratio.1W",
+                "feature_label": "成交量比.1W",
+                "op": "le",
+                "threshold": 0.916,
+                "description": "成交量比.1W ≤ 0.92（缩量）"
+              },
+              {
+                "feature": "di_spread.1D",
+                "feature_label": "DI差值.1D",
+                "op": "gt",
+                "threshold": -0.8015,
+                "description": "DI差值.1D > -0.80（多头强势）"
+              }
+            ],
+            "condition_text": "成交量比.1W ≤ 0.92（缩量） AND DI差值.1D > -0.80（多头强势）",
+            "sample_count": 33,
+            "positive_rate": 18.2,
+            "positive_count": 6
+          },
+          {
+            "leaf_id": 5,
+            "conditions": [
+              {
+                "feature": "volume_ratio.1W",
+                "feature_label": "成交量比.1W",
+                "op": "gt",
+                "threshold": 0.916,
+                "description": "成交量比.1W > 0.92（放量）"
+              },
+              {
+                "feature": "ema_trend_long.1D",
+                "feature_label": "价格vs EMA200%.1D",
+                "op": "le",
+                "threshold": -25.68,
+                "description": "价格vs EMA200%.1D ≤ -25.68（长期偏空）"
+              }
+            ],
+            "condition_text": "成交量比.1W > 0.92（放量） AND 价格vs EMA200%.1D ≤ -25.68（长期偏空）",
+            "sample_count": 10,
+            "positive_rate": 0.0,
+            "positive_count": 0
+          },
+          {
+            "leaf_id": 6,
+            "conditions": [
+              {
+                "feature": "volume_ratio.1W",
+                "feature_label": "成交量比.1W",
+                "op": "gt",
+                "threshold": 0.916,
+                "description": "成交量比.1W > 0.92（放量）"
+              },
+              {
+                "feature": "ema_trend_long.1D",
+                "feature_label": "价格vs EMA200%.1D",
+                "op": "gt",
+                "threshold": -25.68,
+                "description": "价格vs EMA200%.1D > -25.68（长期偏多）"
+              }
+            ],
+            "condition_text": "成交量比.1W > 0.92（放量） AND 价格vs EMA200%.1D > -25.68（长期偏多）",
+            "sample_count": 54,
+            "positive_rate": 0.0,
+            "positive_count": 0
+          }
+        ],
+        "accuracy": 77.9,
+        "validation": {
+          "train_accuracy": 88.2,
+          "test_accuracy": 75.7,
+          "overfit_gap": 12.5,
+          "is_reliable": false,
+          "train_size": 85,
+          "test_size": 37
+        },
+        "feature_importance": [
+          {
+            "feature": "volume_ratio.1W",
+            "label": "成交量比.1W",
+            "importance": 0.612
+          },
+          {
+            "feature": "di_spread.1D",
+            "label": "DI差值.1D",
+            "importance": 0.388
+          },
+          {
+            "feature": "ema_trend_long.1D",
+            "label": "价格vs EMA200%.1D",
+            "importance": 0.0
+          }
+        ],
+        "used_features": [
+          "volume_ratio.1W",
+          "di_spread.1D",
+          "ema_trend_long.1D"
+        ],
+        "positive_count": 6,
+        "positive_rate": 4.9
+      },
+      "danger_trees": {
+        "big_loss": {
+          "rules": [
+            {
+              "leaf_id": 2,
+              "conditions": [
+                {
+                  "feature": "ema15_slope_pct.1D",
+                  "feature_label": "EMA15斜率%.1D",
+                  "op": "le",
+                  "threshold": 1.1204,
+                  "description": "EMA15斜率%.1D ≤ 1.12（EMA加速下行）"
+                },
+                {
+                  "feature": "volume_ratio.1D",
+                  "feature_label": "成交量比.1D",
+                  "op": "le",
+                  "threshold": 0.9069,
+                  "description": "成交量比.1D ≤ 0.91（缩量）"
+                }
+              ],
+              "condition_text": "EMA15斜率%.1D ≤ 1.12（EMA加速下行） AND 成交量比.1D ≤ 0.91（缩量）",
+              "sample_count": 55,
+              "positive_rate": 1.8,
+              "positive_count": 1
+            },
+            {
+              "leaf_id": 3,
+              "conditions": [
+                {
+                  "feature": "ema15_slope_pct.1D",
+                  "feature_label": "EMA15斜率%.1D",
+                  "op": "le",
+                  "threshold": 1.1204,
+                  "description": "EMA15斜率%.1D ≤ 1.12（EMA加速下行）"
+                },
+                {
+                  "feature": "volume_ratio.1D",
+                  "feature_label": "成交量比.1D",
+                  "op": "gt",
+                  "threshold": 0.9069,
+                  "description": "成交量比.1D > 0.91（放量）"
+                }
+              ],
+              "condition_text": "EMA15斜率%.1D ≤ 1.12（EMA加速下行） AND 成交量比.1D > 0.91（放量）",
+              "sample_count": 19,
+              "positive_rate": 21.1,
+              "positive_count": 4
+            },
+            {
+              "leaf_id": 5,
+              "conditions": [
+                {
+                  "feature": "ema15_slope_pct.1D",
+                  "feature_label": "EMA15斜率%.1D",
+                  "op": "gt",
+                  "threshold": 1.1204,
+                  "description": "EMA15斜率%.1D > 1.12（EMA加速上行）"
+                },
+                {
+                  "feature": "ema_trend_long.1D",
+                  "feature_label": "价格vs EMA200%.1D",
+                  "op": "le",
+                  "threshold": 52.5308,
+                  "description": "价格vs EMA200%.1D ≤ 52.53（长期偏空）"
+                }
+              ],
+              "condition_text": "EMA15斜率%.1D > 1.12（EMA加速上行） AND 价格vs EMA200%.1D ≤ 52.53（长期偏空）",
+              "sample_count": 34,
+              "positive_rate": 44.1,
+              "positive_count": 15
+            },
+            {
+              "leaf_id": 6,
+              "conditions": [
+                {
+                  "feature": "ema15_slope_pct.1D",
+                  "feature_label": "EMA15斜率%.1D",
+                  "op": "gt",
+                  "threshold": 1.1204,
+                  "description": "EMA15斜率%.1D > 1.12（EMA加速上行）"
+                },
+                {
+                  "feature": "ema_trend_long.1D",
+                  "feature_label": "价格vs EMA200%.1D",
+                  "op": "gt",
+                  "threshold": 52.5308,
+                  "description": "价格vs EMA200%.1D > 52.53（长期偏多）"
+                }
+              ],
+              "condition_text": "EMA15斜率%.1D > 1.12（EMA加速上行） AND 价格vs EMA200%.1D > 52.53（长期偏多）",
+              "sample_count": 14,
+              "positive_rate": 7.1,
+              "positive_count": 1
+            }
+          ],
+          "accuracy": 70.5,
+          "validation": {
+            "train_accuracy": 77.6,
+            "test_accuracy": 70.3,
+            "overfit_gap": 7.3,
+            "is_reliable": true,
+            "train_size": 85,
+            "test_size": 37
+          },
+          "feature_importance": [
+            {
+              "feature": "ema15_slope_pct.1D",
+              "label": "EMA15斜率%.1D",
+              "importance": 0.527
+            },
+            {
+              "feature": "volume_ratio.1D",
+              "label": "成交量比.1D",
+              "importance": 0.261
+            },
+            {
+              "feature": "ema_trend_long.1D",
+              "label": "价格vs EMA200%.1D",
+              "importance": 0.212
+            }
+          ],
+          "used_features": [
+            "ema15_slope_pct.1D",
+            "volume_ratio.1D",
+            "ema_trend_long.1D"
+          ],
+          "positive_count": 21,
+          "positive_rate": 17.2
+        },
+        "streak": {
+          "rules": [
+            {
+              "leaf_id": 2,
+              "conditions": [
+                {
+                  "feature": "ema15_slope_pct.1D",
+                  "feature_label": "EMA15斜率%.1D",
+                  "op": "le",
+                  "threshold": 1.1769,
+                  "description": "EMA15斜率%.1D ≤ 1.18（EMA加速下行）"
+                },
+                {
+                  "feature": "macd_cross_dist.1W",
+                  "feature_label": "MACD金死叉距离.1W",
+                  "op": "le",
+                  "threshold": 20.5,
+                  "description": "MACD金死叉距离.1W ≤ 20.50（接近交叉）"
+                }
+              ],
+              "condition_text": "EMA15斜率%.1D ≤ 1.18（EMA加速下行） AND MACD金死叉距离.1W ≤ 20.50（接近交叉）",
+              "sample_count": 65,
+              "positive_rate": 0.0,
+              "positive_count": 0
+            },
+            {
+              "leaf_id": 3,
+              "conditions": [
+                {
+                  "feature": "ema15_slope_pct.1D",
+                  "feature_label": "EMA15斜率%.1D",
+                  "op": "le",
+                  "threshold": 1.1769,
+                  "description": "EMA15斜率%.1D ≤ 1.18（EMA加速下行）"
+                },
+                {
+                  "feature": "macd_cross_dist.1W",
+                  "feature_label": "MACD金死叉距离.1W",
+                  "op": "gt",
+                  "threshold": 20.5,
+                  "description": "MACD金死叉距离.1W > 20.50（远离交叉）"
+                }
+              ],
+              "condition_text": "EMA15斜率%.1D ≤ 1.18（EMA加速下行） AND MACD金死叉距离.1W > 20.50（远离交叉）",
+              "sample_count": 10,
+              "positive_rate": 10.0,
+              "positive_count": 1
+            },
+            {
+              "leaf_id": 5,
+              "conditions": [
+                {
+                  "feature": "ema15_slope_pct.1D",
+                  "feature_label": "EMA15斜率%.1D",
+                  "op": "gt",
+                  "threshold": 1.1769,
+                  "description": "EMA15斜率%.1D > 1.18（EMA加速上行）"
+                },
+                {
+                  "feature": "ema_trend_long.1D",
+                  "feature_label": "价格vs EMA200%.1D",
+                  "op": "le",
+                  "threshold": 52.5308,
+                  "description": "价格vs EMA200%.1D ≤ 52.53（长期偏空）"
+                }
+              ],
+              "condition_text": "EMA15斜率%.1D > 1.18（EMA加速上行） AND 价格vs EMA200%.1D ≤ 52.53（长期偏空）",
+              "sample_count": 33,
+              "positive_rate": 24.2,
+              "positive_count": 8
+            },
+            {
+              "leaf_id": 6,
+              "conditions": [
+                {
+                  "feature": "ema15_slope_pct.1D",
+                  "feature_label": "EMA15斜率%.1D",
+                  "op": "gt",
+                  "threshold": 1.1769,
+                  "description": "EMA15斜率%.1D > 1.18（EMA加速上行）"
+                },
+                {
+                  "feature": "ema_trend_long.1D",
+                  "feature_label": "价格vs EMA200%.1D",
+                  "op": "gt",
+                  "threshold": 52.5308,
+                  "description": "价格vs EMA200%.1D > 52.53（长期偏多）"
+                }
+              ],
+              "condition_text": "EMA15斜率%.1D > 1.18（EMA加速上行） AND 价格vs EMA200%.1D > 52.53（长期偏多）",
+              "sample_count": 14,
+              "positive_rate": 0.0,
+              "positive_count": 0
+            }
+          ],
+          "accuracy": 72.1,
+          "validation": {
+            "train_accuracy": 83.5,
+            "test_accuracy": 70.3,
+            "overfit_gap": 13.2,
+            "is_reliable": false,
+            "train_size": 85,
+            "test_size": 37
+          },
+          "feature_importance": [
+            {
+              "feature": "ema15_slope_pct.1D",
+              "label": "EMA15斜率%.1D",
+              "importance": 0.566
+            },
+            {
+              "feature": "ema_trend_long.1D",
+              "label": "价格vs EMA200%.1D",
+              "importance": 0.258
+            },
+            {
+              "feature": "macd_cross_dist.1W",
+              "label": "MACD金死叉距离.1W",
+              "importance": 0.176
+            }
+          ],
+          "used_features": [
+            "ema15_slope_pct.1D",
+            "ema_trend_long.1D",
+            "macd_cross_dist.1W"
+          ],
+          "positive_count": 9,
+          "positive_rate": 7.4
+        }
+      },
+      "feature_ranking": [
+        {
+          "feature": "volume_ratio.1W",
+          "label": "成交量比.1W",
+          "importance": 0.612
+        },
+        {
+          "feature": "ema15_slope_pct.1D",
+          "label": "EMA15斜率%.1D",
+          "importance": 0.566
+        },
+        {
+          "feature": "di_spread.1D",
+          "label": "DI差值.1D",
+          "importance": 0.388
+        },
+        {
+          "feature": "ema_trend_long.1D",
+          "label": "价格vs EMA200%.1D",
+          "importance": 0.258
+        },
+        {
+          "feature": "macd_cross_dist.1W",
+          "label": "MACD金死叉距离.1W",
+          "importance": 0.176
+        }
+      ],
+      "total_trades": 122,
+      "outcome_stats": {
+        "danger_count": 9,
+        "danger_rate": 7.4,
+        "opportunity_count": 6,
+        "opportunity_rate": 4.9
+      },
+      "active_danger_mode": "streak",
+      "analyzed_at": "2026-04-20 10:50"
+    },
+    "做多-急跌反弹": {
+      "mode_results": {},
+      "danger_tree": {},
+      "opportunity_tree": {},
+      "danger_trees": {},
+      "feature_ranking": [],
+      "total_trades": 25,
+      "outcome_stats": {},
+      "active_danger_mode": "streak",
+      "analyzed_at": "2026-04-18 10:10"
+    },
+    "做空": {
+      "mode_results": {
+        "big_loss": {
+          "states": [
+            {
+              "id": "A",
+              "name": "理想",
+              "color": "#10b981",
+              "emoji": "🟢",
+              "default_position": 130,
+              "rule_source": "opportunity",
+              "conditions": [
+                {
+                  "feature": "rsi_roc.1W",
+                  "feature_label": "RSI变化率.1W",
+                  "op": "le",
+                  "threshold": -4.4002,
+                  "description": "RSI变化率.1W ≤ -4.40（RSI快速下降）"
+                },
+                {
+                  "feature": "atr_roc_pct.1D",
+                  "feature_label": "ATR变化率%.1D",
+                  "op": "gt",
+                  "threshold": -6.4336,
+                  "description": "ATR变化率%.1D > -6.43（波动急升）"
+                }
+              ],
+              "condition_text": "RSI变化率.1W ≤ -4.40（RSI快速下降） AND ATR变化率%.1D > -6.43（波动急升）",
+              "stats": {
+                "count": 10,
+                "win_rate": 70.0,
+                "avg_pnl": 6.982,
+                "total_pnl": 69.82,
+                "actual_danger_count": 0
+              }
+            },
+            {
+              "id": "B",
+              "name": "一般",
+              "color": "#3b82f6",
+              "emoji": "🔵",
+              "default_position": 100,
+              "rule_source": "default",
+              "conditions": [],
+              "condition_text": "其他所有交易",
+              "stats": {
+                "count": 59,
+                "win_rate": 55.9,
+                "avg_pnl": 1.98,
+                "total_pnl": 116.82,
+                "actual_danger_count": 0
+              }
+            },
+            {
+              "id": "C",
+              "name": "恐惧",
+              "color": "#f59e0b",
+              "emoji": "🟡",
+              "default_position": 80,
+              "rule_source": "danger",
+              "conditions": [
+                {
+                  "feature": "boll_position.1D",
+                  "feature_label": "布林位置(0-1).1D",
+                  "op": "gt",
+                  "threshold": 0.414,
+                  "description": "布林位置(0-1).1D > 0.41（布林上轨）"
+                },
+                {
+                  "feature": "ema50_slope_pct.4H",
+                  "feature_label": "EMA50斜率%.4H",
+                  "op": "le",
+                  "threshold": 1.0638,
+                  "description": "EMA50斜率%.4H ≤ 1.06（中期趋势走弱）"
+                }
+              ],
+              "condition_text": "布林位置(0-1).1D > 0.41（布林上轨） AND EMA50斜率%.4H ≤ 1.06（中期趋势走弱）",
+              "stats": {
+                "count": 14,
+                "win_rate": 21.4,
+                "avg_pnl": -0.4,
+                "total_pnl": -5.6,
+                "actual_danger_count": 4
+              }
+            },
+            {
+              "id": "D",
+              "name": "极度恐惧",
+              "color": "#dc2626",
+              "emoji": "🔴",
+              "default_position": 50,
+              "rule_source": "danger",
+              "conditions": [
+                {
+                  "feature": "boll_position.1D",
+                  "feature_label": "布林位置(0-1).1D",
+                  "op": "le",
+                  "threshold": 0.414,
+                  "description": "布林位置(0-1).1D ≤ 0.41（布林下轨）"
+                },
+                {
+                  "feature": "btc_return_pct.1W",
+                  "feature_label": "BTC同期涨跌%.1W",
+                  "op": "gt",
+                  "threshold": -3.6448,
+                  "description": "BTC同期涨跌%.1W > -3.64（BTC上涨）"
+                }
+              ],
+              "condition_text": "布林位置(0-1).1D ≤ 0.41（布林下轨） AND BTC同期涨跌%.1W > -3.64（BTC上涨）",
+              "stats": {
+                "count": 22,
+                "win_rate": 31.8,
+                "avg_pnl": 1.075,
+                "total_pnl": 23.66,
+                "actual_danger_count": 10
+              }
+            }
+          ],
+          "trade_states": {
+            "4": "B",
+            "6": "B",
+            "8": "B",
+            "10": "D",
+            "12": "A",
+            "17": "B",
+            "19": "D",
+            "22": "D",
+            "24": "B",
+            "27": "B",
+            "31": "D",
+            "33": "B",
+            "35": "B",
+            "38": "D",
+            "42": "B",
+            "45": "C",
+            "49": "C",
+            "51": "B",
+            "55": "C",
+            "61": "A",
+            "63": "B",
+            "66": "C",
+            "70": "C",
+            "72": "B",
+            "77": "C",
+            "79": "B",
+            "81": "B",
+            "84": "C",
+            "86": "D",
+            "88": "B",
+            "92": "D",
+            "95": "D",
+            "98": "D",
+            "101": "C",
+            "103": "D",
+            "105": "D",
+            "109": "B",
+            "111": "B",
+            "115": "B",
+            "117": "B",
+            "119": "B",
+            "121": "B",
+            "125": "B",
+            "127": "D",
+            "129": "B",
+            "131": "B",
+            "133": "D",
+            "136": "B",
+            "138": "B",
+            "140": "C",
+            "145": "B",
+            "147": "D",
+            "149": "D",
+            "151": "B",
+            "153": "C",
+            "155": "B",
+            "158": "A",
+            "162": "D",
+            "165": "B",
+            "168": "B",
+            "171": "B",
+            "173": "B",
+            "176": "D",
+            "179": "B",
+            "181": "B",
+            "185": "B",
+            "187": "D",
+            "189": "B",
+            "192": "C",
+            "194": "B",
+            "197": "B",
+            "200": "B",
+            "203": "D",
+            "205": "B",
+            "207": "B",
+            "210": "B",
+            "212": "B",
+            "214": "B",
+            "217": "B",
+            "220": "C",
+            "222": "B",
+            "225": "A",
+            "227": "B",
+            "229": "A",
+            "232": "D",
+            "234": "A",
+            "236": "B",
+            "238": "D",
+            "243": "B",
+            "245": "B",
+            "248": "B",
+            "253": "B",
+            "257": "C",
+            "259": "A",
+            "261": "B",
+            "263": "A",
+            "265": "A",
+            "268": "B",
+            "270": "B",
+            "274": "B",
+            "277": "A",
+            "279": "D",
+            "281": "C",
+            "284": "B",
+            "286": "B"
+          },
+          "danger_labels": {
+            "4": false,
+            "6": false,
+            "8": false,
+            "10": false,
+            "12": false,
+            "17": false,
+            "19": true,
+            "22": false,
+            "24": false,
+            "27": false,
+            "31": false,
+            "33": false,
+            "35": false,
+            "38": true,
+            "42": false,
+            "45": false,
+            "49": true,
+            "51": false,
+            "55": false,
+            "61": false,
+            "63": false,
+            "66": true,
+            "70": false,
+            "72": false,
+            "77": false,
+            "79": false,
+            "81": false,
+            "84": false,
+            "86": true,
+            "88": false,
+            "92": false,
+            "95": false,
+            "98": false,
+            "101": true,
+            "103": true,
+            "105": false,
+            "109": false,
+            "111": false,
+            "115": false,
+            "117": false,
+            "119": false,
+            "121": false,
+            "125": false,
+            "127": false,
+            "129": false,
+            "131": false,
+            "133": true,
+            "136": false,
+            "138": false,
+            "140": false,
+            "145": false,
+            "147": false,
+            "149": true,
+            "151": false,
+            "153": false,
+            "155": false,
+            "158": false,
+            "162": true,
+            "165": false,
+            "168": false,
+            "171": false,
+            "173": false,
+            "176": false,
+            "179": false,
+            "181": false,
+            "185": false,
+            "187": true,
+            "189": false,
+            "192": false,
+            "194": false,
+            "197": false,
+            "200": false,
+            "203": true,
+            "205": false,
+            "207": false,
+            "210": false,
+            "212": false,
+            "214": false,
+            "217": false,
+            "220": true,
+            "222": false,
+            "225": false,
+            "227": false,
+            "229": false,
+            "232": false,
+            "234": false,
+            "236": false,
+            "238": false,
+            "243": false,
+            "245": false,
+            "248": false,
+            "253": false,
+            "257": false,
+            "259": false,
+            "261": false,
+            "263": false,
+            "265": false,
+            "268": false,
+            "270": false,
+            "274": false,
+            "277": false,
+            "279": true,
+            "281": false,
+            "284": false,
+            "286": false
+          }
+        },
+        "streak": {
+          "states": [
+            {
+              "id": "A",
+              "name": "理想",
+              "color": "#10b981",
+              "emoji": "🟢",
+              "default_position": 130,
+              "rule_source": "opportunity",
+              "conditions": [
+                {
+                  "feature": "rsi_roc.1W",
+                  "feature_label": "RSI变化率.1W",
+                  "op": "le",
+                  "threshold": -4.4002,
+                  "description": "RSI变化率.1W ≤ -4.40（RSI快速下降）"
+                },
+                {
+                  "feature": "atr_roc_pct.1D",
+                  "feature_label": "ATR变化率%.1D",
+                  "op": "gt",
+                  "threshold": -6.4336,
+                  "description": "ATR变化率%.1D > -6.43（波动急升）"
+                }
+              ],
+              "condition_text": "RSI变化率.1W ≤ -4.40（RSI快速下降） AND ATR变化率%.1D > -6.43（波动急升）",
+              "stats": {
+                "count": 15,
+                "win_rate": 73.3,
+                "avg_pnl": 8.644,
+                "total_pnl": 129.66,
+                "actual_danger_count": 0
+              }
+            },
+            {
+              "id": "B",
+              "name": "一般",
+              "color": "#3b82f6",
+              "emoji": "🔵",
+              "default_position": 100,
+              "rule_source": "default",
+              "conditions": [],
+              "condition_text": "其他所有交易",
+              "stats": {
+                "count": 60,
+                "win_rate": 43.3,
+                "avg_pnl": 0.566,
+                "total_pnl": 33.99,
+                "actual_danger_count": 0
+              }
+            },
+            {
+              "id": "C",
+              "name": "恐惧",
+              "color": "#f59e0b",
+              "emoji": "🟡",
+              "default_position": 80,
+              "rule_source": "danger",
+              "conditions": [
+                {
+                  "feature": "boll_position.1D",
+                  "feature_label": "布林位置(0-1).1D",
+                  "op": "gt",
+                  "threshold": 0.414,
+                  "description": "布林位置(0-1).1D > 0.41（布林上轨）"
+                },
+                {
+                  "feature": "ema_trend_short.1D",
+                  "feature_label": "EMA短趋势%.1D",
+                  "op": "gt",
+                  "threshold": -5.6589,
+                  "description": "EMA短趋势%.1D > -5.66（短期上行）"
+                }
+              ],
+              "condition_text": "布林位置(0-1).1D > 0.41（布林上轨） AND EMA短趋势%.1D > -5.66（短期上行）",
+              "stats": {
+                "count": 10,
+                "win_rate": 50.0,
+                "avg_pnl": 2.405,
+                "total_pnl": 24.05,
+                "actual_danger_count": 1
+              }
+            },
+            {
+              "id": "D",
+              "name": "极度恐惧",
+              "color": "#dc2626",
+              "emoji": "🔴",
+              "default_position": 50,
+              "rule_source": "danger",
+              "conditions": [
+                {
+                  "feature": "boll_position.1D",
+                  "feature_label": "布林位置(0-1).1D",
+                  "op": "le",
+                  "threshold": 0.414,
+                  "description": "布林位置(0-1).1D ≤ 0.41（布林下轨）"
+                },
+                {
+                  "feature": "rsi_roc.1W",
+                  "feature_label": "RSI变化率.1W",
+                  "op": "gt",
+                  "threshold": -6.202,
+                  "description": "RSI变化率.1W > -6.20（RSI快速上升）"
+                }
+              ],
+              "condition_text": "布林位置(0-1).1D ≤ 0.41（布林下轨） AND RSI变化率.1W > -6.20（RSI快速上升）",
+              "stats": {
+                "count": 20,
+                "win_rate": 40.0,
+                "avg_pnl": 0.85,
+                "total_pnl": 17.01,
+                "actual_danger_count": 7
+              }
+            }
+          ],
+          "trade_states": {
+            "4": "B",
+            "6": "B",
+            "8": "B",
+            "10": "A",
+            "12": "A",
+            "17": "B",
+            "19": "D",
+            "22": "D",
+            "24": "B",
+            "27": "B",
+            "31": "B",
+            "33": "B",
+            "35": "B",
+            "38": "D",
+            "42": "B",
+            "45": "B",
+            "49": "B",
+            "51": "B",
+            "55": "B",
+            "61": "A",
+            "63": "B",
+            "66": "C",
+            "70": "B",
+            "72": "B",
+            "77": "B",
+            "79": "B",
+            "81": "B",
+            "84": "A",
+            "86": "D",
+            "88": "B",
+            "92": "B",
+            "95": "D",
+            "98": "D",
+            "101": "B",
+            "103": "B",
+            "105": "A",
+            "109": "C",
+            "111": "B",
+            "115": "B",
+            "117": "B",
+            "119": "B",
+            "121": "B",
+            "125": "B",
+            "127": "B",
+            "129": "B",
+            "131": "B",
+            "133": "D",
+            "136": "B",
+            "138": "B",
+            "140": "B",
+            "145": "B",
+            "147": "D",
+            "149": "D",
+            "151": "D",
+            "153": "A",
+            "155": "B",
+            "158": "A",
+            "162": "D",
+            "165": "B",
+            "168": "B",
+            "171": "B",
+            "173": "B",
+            "176": "D",
+            "179": "B",
+            "181": "B",
+            "185": "B",
+            "187": "D",
+            "189": "D",
+            "192": "B",
+            "194": "B",
+            "197": "B",
+            "200": "B",
+            "203": "A",
+            "205": "C",
+            "207": "D",
+            "210": "C",
+            "212": "B",
+            "214": "D",
+            "217": "B",
+            "220": "B",
+            "222": "B",
+            "225": "A",
+            "227": "B",
+            "229": "A",
+            "232": "B",
+            "234": "D",
+            "236": "C",
+            "238": "D",
+            "243": "B",
+            "245": "B",
+            "248": "B",
+            "253": "B",
+            "257": "A",
+            "259": "A",
+            "261": "B",
+            "263": "A",
+            "265": "A",
+            "268": "C",
+            "270": "C",
+            "274": "D",
+            "277": "A",
+            "279": "D",
+            "281": "C",
+            "284": "C",
+            "286": "C"
+          },
+          "danger_labels": {
+            "4": false,
+            "6": false,
+            "8": false,
+            "10": false,
+            "12": false,
+            "17": false,
+            "19": true,
+            "22": false,
+            "24": false,
+            "27": false,
+            "31": false,
+            "33": false,
+            "35": false,
+            "38": true,
+            "42": false,
+            "45": false,
+            "49": false,
+            "51": false,
+            "55": false,
+            "61": false,
+            "63": false,
+            "66": true,
+            "70": false,
+            "72": false,
+            "77": false,
+            "79": false,
+            "81": false,
+            "84": false,
+            "86": true,
+            "88": false,
+            "92": false,
+            "95": false,
+            "98": false,
+            "101": false,
+            "103": false,
+            "105": false,
+            "109": false,
+            "111": false,
+            "115": false,
+            "117": false,
+            "119": false,
+            "121": false,
+            "125": false,
+            "127": false,
+            "129": false,
+            "131": false,
+            "133": true,
+            "136": false,
+            "138": false,
+            "140": false,
+            "145": false,
+            "147": false,
+            "149": false,
+            "151": false,
+            "153": false,
+            "155": false,
+            "158": false,
+            "162": true,
+            "165": false,
+            "168": false,
+            "171": false,
+            "173": false,
+            "176": false,
+            "179": false,
+            "181": false,
+            "185": false,
+            "187": true,
+            "189": false,
+            "192": false,
+            "194": false,
+            "197": false,
+            "200": false,
+            "203": false,
+            "205": false,
+            "207": false,
+            "210": false,
+            "212": false,
+            "214": false,
+            "217": false,
+            "220": false,
+            "222": false,
+            "225": false,
+            "227": false,
+            "229": false,
+            "232": false,
+            "234": false,
+            "236": false,
+            "238": false,
+            "243": false,
+            "245": false,
+            "248": false,
+            "253": false,
+            "257": false,
+            "259": false,
+            "261": false,
+            "263": false,
+            "265": false,
+            "268": false,
+            "270": false,
+            "274": false,
+            "277": false,
+            "279": true,
+            "281": false,
+            "284": false,
+            "286": false
+          }
+        }
+      },
+      "danger_tree": {
+        "rules": [
+          {
+            "leaf_id": 2,
+            "conditions": [
+              {
+                "feature": "boll_position.1D",
+                "feature_label": "布林位置(0-1).1D",
+                "op": "le",
+                "threshold": 0.414,
+                "description": "布林位置(0-1).1D ≤ 0.41（布林下轨）"
+              },
+              {
+                "feature": "rsi_roc.1W",
+                "feature_label": "RSI变化率.1W",
+                "op": "le",
+                "threshold": -6.202,
+                "description": "RSI变化率.1W ≤ -6.20（RSI快速下降）"
+              }
+            ],
+            "condition_text": "布林位置(0-1).1D ≤ 0.41（布林下轨） AND RSI变化率.1W ≤ -6.20（RSI快速下降）",
+            "sample_count": 16,
+            "positive_rate": 0.0,
+            "positive_count": 0
+          },
+          {
+            "leaf_id": 3,
+            "conditions": [
+              {
+                "feature": "boll_position.1D",
+                "feature_label": "布林位置(0-1).1D",
+                "op": "le",
+                "threshold": 0.414,
+                "description": "布林位置(0-1).1D ≤ 0.41（布林下轨）"
+              },
+              {
+                "feature": "rsi_roc.1W",
+                "feature_label": "RSI变化率.1W",
+                "op": "gt",
+                "threshold": -6.202,
+                "description": "RSI变化率.1W > -6.20（RSI快速上升）"
+              }
+            ],
+            "condition_text": "布林位置(0-1).1D ≤ 0.41（布林下轨） AND RSI变化率.1W > -6.20（RSI快速上升）",
+            "sample_count": 20,
+            "positive_rate": 35.0,
+            "positive_count": 7
+          },
+          {
+            "leaf_id": 5,
+            "conditions": [
+              {
+                "feature": "boll_position.1D",
+                "feature_label": "布林位置(0-1).1D",
+                "op": "gt",
+                "threshold": 0.414,
+                "description": "布林位置(0-1).1D > 0.41（布林上轨）"
+              },
+              {
+                "feature": "ema_trend_short.1D",
+                "feature_label": "EMA短趋势%.1D",
+                "op": "le",
+                "threshold": -5.6589,
+                "description": "EMA短趋势%.1D ≤ -5.66（短期下行）"
+              }
+            ],
+            "condition_text": "布林位置(0-1).1D > 0.41（布林上轨） AND EMA短趋势%.1D ≤ -5.66（短期下行）",
+            "sample_count": 10,
+            "positive_rate": 10.0,
+            "positive_count": 1
+          },
+          {
+            "leaf_id": 6,
+            "conditions": [
+              {
+                "feature": "boll_position.1D",
+                "feature_label": "布林位置(0-1).1D",
+                "op": "gt",
+                "threshold": 0.414,
+                "description": "布林位置(0-1).1D > 0.41（布林上轨）"
+              },
+              {
+                "feature": "ema_trend_short.1D",
+                "feature_label": "EMA短趋势%.1D",
+                "op": "gt",
+                "threshold": -5.6589,
+                "description": "EMA短趋势%.1D > -5.66（短期上行）"
+              }
+            ],
+            "condition_text": "布林位置(0-1).1D > 0.41（布林上轨） AND EMA短趋势%.1D > -5.66（短期上行）",
+            "sample_count": 59,
+            "positive_rate": 0.0,
+            "positive_count": 0
+          }
+        ],
+        "accuracy": 79.0,
+        "validation": {
+          "train_accuracy": 93.2,
+          "test_accuracy": 75.0,
+          "overfit_gap": 18.2,
+          "is_reliable": false,
+          "train_size": 73,
+          "test_size": 32
+        },
+        "feature_importance": [
+          {
+            "feature": "boll_position.1D",
+            "label": "布林位置(0-1).1D",
+            "importance": 0.518
+          },
+          {
+            "feature": "rsi_roc.1W",
+            "label": "RSI变化率.1W",
+            "importance": 0.323
+          },
+          {
+            "feature": "ema_trend_short.1D",
+            "label": "EMA短趋势%.1D",
+            "importance": 0.16
+          }
+        ],
+        "used_features": [
+          "boll_position.1D",
+          "rsi_roc.1W",
+          "ema_trend_short.1D"
+        ],
+        "positive_count": 8,
+        "positive_rate": 7.6
+      },
+      "opportunity_tree": {
+        "rules": [
+          {
+            "leaf_id": 2,
+            "conditions": [
+              {
+                "feature": "rsi_roc.1W",
+                "feature_label": "RSI变化率.1W",
+                "op": "le",
+                "threshold": -4.4002,
+                "description": "RSI变化率.1W ≤ -4.40（RSI快速下降）"
+              },
+              {
+                "feature": "atr_roc_pct.1D",
+                "feature_label": "ATR变化率%.1D",
+                "op": "le",
+                "threshold": -6.4336,
+                "description": "ATR变化率%.1D ≤ -6.43（波动萎缩）"
+              }
+            ],
+            "condition_text": "RSI变化率.1W ≤ -4.40（RSI快速下降） AND ATR变化率%.1D ≤ -6.43（波动萎缩）",
+            "sample_count": 17,
+            "positive_rate": 0.0,
+            "positive_count": 0
+          },
+          {
+            "leaf_id": 3,
+            "conditions": [
+              {
+                "feature": "rsi_roc.1W",
+                "feature_label": "RSI变化率.1W",
+                "op": "le",
+                "threshold": -4.4002,
+                "description": "RSI变化率.1W ≤ -4.40（RSI快速下降）"
+              },
+              {
+                "feature": "atr_roc_pct.1D",
+                "feature_label": "ATR变化率%.1D",
+                "op": "gt",
+                "threshold": -6.4336,
+                "description": "ATR变化率%.1D > -6.43（波动急升）"
+              }
+            ],
+            "condition_text": "RSI变化率.1W ≤ -4.40（RSI快速下降） AND ATR变化率%.1D > -6.43（波动急升）",
+            "sample_count": 17,
+            "positive_rate": 29.4,
+            "positive_count": 5
+          },
+          {
+            "leaf_id": 5,
+            "conditions": [
+              {
+                "feature": "rsi_roc.1W",
+                "feature_label": "RSI变化率.1W",
+                "op": "gt",
+                "threshold": -4.4002,
+                "description": "RSI变化率.1W > -4.40（RSI快速上升）"
+              },
+              {
+                "feature": "ema_trend_long.1D",
+                "feature_label": "价格vs EMA200%.1D",
+                "op": "le",
+                "threshold": -19.1036,
+                "description": "价格vs EMA200%.1D ≤ -19.10（长期偏空）"
+              }
+            ],
+            "condition_text": "RSI变化率.1W > -4.40（RSI快速上升） AND 价格vs EMA200%.1D ≤ -19.10（长期偏空）",
+            "sample_count": 10,
+            "positive_rate": 0.0,
+            "positive_count": 0
+          },
+          {
+            "leaf_id": 6,
+            "conditions": [
+              {
+                "feature": "rsi_roc.1W",
+                "feature_label": "RSI变化率.1W",
+                "op": "gt",
+                "threshold": -4.4002,
+                "description": "RSI变化率.1W > -4.40（RSI快速上升）"
+              },
+              {
+                "feature": "ema_trend_long.1D",
+                "feature_label": "价格vs EMA200%.1D",
+                "op": "gt",
+                "threshold": -19.1036,
+                "description": "价格vs EMA200%.1D > -19.10（长期偏多）"
+              }
+            ],
+            "condition_text": "RSI变化率.1W > -4.40（RSI快速上升） AND 价格vs EMA200%.1D > -19.10（长期偏多）",
+            "sample_count": 61,
+            "positive_rate": 0.0,
+            "positive_count": 0
+          }
+        ],
+        "accuracy": 88.6,
+        "validation": {
+          "train_accuracy": 87.7,
+          "test_accuracy": 78.1,
+          "overfit_gap": 9.6,
+          "is_reliable": true,
+          "train_size": 73,
+          "test_size": 32
+        },
+        "feature_importance": [
+          {
+            "feature": "rsi_roc.1W",
+            "label": "RSI变化率.1W",
+            "importance": 0.7
+          },
+          {
+            "feature": "atr_roc_pct.1D",
+            "label": "ATR变化率%.1D",
+            "importance": 0.3
+          },
+          {
+            "feature": "ema_trend_long.1D",
+            "label": "价格vs EMA200%.1D",
+            "importance": 0.0
+          }
+        ],
+        "used_features": [
+          "rsi_roc.1W",
+          "atr_roc_pct.1D",
+          "ema_trend_long.1D"
+        ],
+        "positive_count": 5,
+        "positive_rate": 4.8
+      },
+      "danger_trees": {
+        "big_loss": {
+          "rules": [
+            {
+              "leaf_id": 2,
+              "conditions": [
+                {
+                  "feature": "boll_position.1D",
+                  "feature_label": "布林位置(0-1).1D",
+                  "op": "le",
+                  "threshold": 0.414,
+                  "description": "布林位置(0-1).1D ≤ 0.41（布林下轨）"
+                },
+                {
+                  "feature": "btc_return_pct.1W",
+                  "feature_label": "BTC同期涨跌%.1W",
+                  "op": "le",
+                  "threshold": -3.6448,
+                  "description": "BTC同期涨跌%.1W ≤ -3.64（BTC下跌）"
+                }
+              ],
+              "condition_text": "布林位置(0-1).1D ≤ 0.41（布林下轨） AND BTC同期涨跌%.1W ≤ -3.64（BTC下跌）",
+              "sample_count": 14,
+              "positive_rate": 0.0,
+              "positive_count": 0
+            },
+            {
+              "leaf_id": 3,
+              "conditions": [
+                {
+                  "feature": "boll_position.1D",
+                  "feature_label": "布林位置(0-1).1D",
+                  "op": "le",
+                  "threshold": 0.414,
+                  "description": "布林位置(0-1).1D ≤ 0.41（布林下轨）"
+                },
+                {
+                  "feature": "btc_return_pct.1W",
+                  "feature_label": "BTC同期涨跌%.1W",
+                  "op": "gt",
+                  "threshold": -3.6448,
+                  "description": "BTC同期涨跌%.1W > -3.64（BTC上涨）"
+                }
+              ],
+              "condition_text": "布林位置(0-1).1D ≤ 0.41（布林下轨） AND BTC同期涨跌%.1W > -3.64（BTC上涨）",
+              "sample_count": 22,
+              "positive_rate": 45.5,
+              "positive_count": 10
+            },
+            {
+              "leaf_id": 5,
+              "conditions": [
+                {
+                  "feature": "boll_position.1D",
+                  "feature_label": "布林位置(0-1).1D",
+                  "op": "gt",
+                  "threshold": 0.414,
+                  "description": "布林位置(0-1).1D > 0.41（布林上轨）"
+                },
+                {
+                  "feature": "ema50_slope_pct.4H",
+                  "feature_label": "EMA50斜率%.4H",
+                  "op": "le",
+                  "threshold": 1.0638,
+                  "description": "EMA50斜率%.4H ≤ 1.06（中期趋势走弱）"
+                }
+              ],
+              "condition_text": "布林位置(0-1).1D > 0.41（布林上轨） AND EMA50斜率%.4H ≤ 1.06（中期趋势走弱）",
+              "sample_count": 55,
+              "positive_rate": 0.0,
+              "positive_count": 0
+            },
+            {
+              "leaf_id": 6,
+              "conditions": [
+                {
+                  "feature": "boll_position.1D",
+                  "feature_label": "布林位置(0-1).1D",
+                  "op": "gt",
+                  "threshold": 0.414,
+                  "description": "布林位置(0-1).1D > 0.41（布林上轨）"
+                },
+                {
+                  "feature": "ema50_slope_pct.4H",
+                  "feature_label": "EMA50斜率%.4H",
+                  "op": "gt",
+                  "threshold": 1.0638,
+                  "description": "EMA50斜率%.4H > 1.06（中期趋势走强）"
+                }
+              ],
+              "condition_text": "布林位置(0-1).1D > 0.41（布林上轨） AND EMA50斜率%.4H > 1.06（中期趋势走强）",
+              "sample_count": 14,
+              "positive_rate": 28.6,
+              "positive_count": 4
+            }
+          ],
+          "accuracy": 79.0,
+          "validation": {
+            "train_accuracy": 83.6,
+            "test_accuracy": 37.5,
+            "overfit_gap": 46.1,
+            "is_reliable": false,
+            "train_size": 73,
+            "test_size": 32
+          },
+          "feature_importance": [
+            {
+              "feature": "ema50_slope_pct.4H",
+              "label": "EMA50斜率%.4H",
+              "importance": 0.403
+            },
+            {
+              "feature": "btc_return_pct.1W",
+              "label": "BTC同期涨跌%.1W",
+              "importance": 0.3
+            },
+            {
+              "feature": "boll_position.1D",
+              "label": "布林位置(0-1).1D",
+              "importance": 0.297
+            }
+          ],
+          "used_features": [
+            "ema50_slope_pct.4H",
+            "btc_return_pct.1W",
+            "boll_position.1D"
+          ],
+          "positive_count": 14,
+          "positive_rate": 13.3
+        },
+        "streak": {
+          "rules": [
+            {
+              "leaf_id": 2,
+              "conditions": [
+                {
+                  "feature": "boll_position.1D",
+                  "feature_label": "布林位置(0-1).1D",
+                  "op": "le",
+                  "threshold": 0.414,
+                  "description": "布林位置(0-1).1D ≤ 0.41（布林下轨）"
+                },
+                {
+                  "feature": "rsi_roc.1W",
+                  "feature_label": "RSI变化率.1W",
+                  "op": "le",
+                  "threshold": -6.202,
+                  "description": "RSI变化率.1W ≤ -6.20（RSI快速下降）"
+                }
+              ],
+              "condition_text": "布林位置(0-1).1D ≤ 0.41（布林下轨） AND RSI变化率.1W ≤ -6.20（RSI快速下降）",
+              "sample_count": 16,
+              "positive_rate": 0.0,
+              "positive_count": 0
+            },
+            {
+              "leaf_id": 3,
+              "conditions": [
+                {
+                  "feature": "boll_position.1D",
+                  "feature_label": "布林位置(0-1).1D",
+                  "op": "le",
+                  "threshold": 0.414,
+                  "description": "布林位置(0-1).1D ≤ 0.41（布林下轨）"
+                },
+                {
+                  "feature": "rsi_roc.1W",
+                  "feature_label": "RSI变化率.1W",
+                  "op": "gt",
+                  "threshold": -6.202,
+                  "description": "RSI变化率.1W > -6.20（RSI快速上升）"
+                }
+              ],
+              "condition_text": "布林位置(0-1).1D ≤ 0.41（布林下轨） AND RSI变化率.1W > -6.20（RSI快速上升）",
+              "sample_count": 20,
+              "positive_rate": 35.0,
+              "positive_count": 7
+            },
+            {
+              "leaf_id": 5,
+              "conditions": [
+                {
+                  "feature": "boll_position.1D",
+                  "feature_label": "布林位置(0-1).1D",
+                  "op": "gt",
+                  "threshold": 0.414,
+                  "description": "布林位置(0-1).1D > 0.41（布林上轨）"
+                },
+                {
+                  "feature": "ema_trend_short.1D",
+                  "feature_label": "EMA短趋势%.1D",
+                  "op": "le",
+                  "threshold": -5.6589,
+                  "description": "EMA短趋势%.1D ≤ -5.66（短期下行）"
+                }
+              ],
+              "condition_text": "布林位置(0-1).1D > 0.41（布林上轨） AND EMA短趋势%.1D ≤ -5.66（短期下行）",
+              "sample_count": 10,
+              "positive_rate": 10.0,
+              "positive_count": 1
+            },
+            {
+              "leaf_id": 6,
+              "conditions": [
+                {
+                  "feature": "boll_position.1D",
+                  "feature_label": "布林位置(0-1).1D",
+                  "op": "gt",
+                  "threshold": 0.414,
+                  "description": "布林位置(0-1).1D > 0.41（布林上轨）"
+                },
+                {
+                  "feature": "ema_trend_short.1D",
+                  "feature_label": "EMA短趋势%.1D",
+                  "op": "gt",
+                  "threshold": -5.6589,
+                  "description": "EMA短趋势%.1D > -5.66（短期上行）"
+                }
+              ],
+              "condition_text": "布林位置(0-1).1D > 0.41（布林上轨） AND EMA短趋势%.1D > -5.66（短期上行）",
+              "sample_count": 59,
+              "positive_rate": 0.0,
+              "positive_count": 0
+            }
+          ],
+          "accuracy": 79.0,
+          "validation": {
+            "train_accuracy": 93.2,
+            "test_accuracy": 75.0,
+            "overfit_gap": 18.2,
+            "is_reliable": false,
+            "train_size": 73,
+            "test_size": 32
+          },
+          "feature_importance": [
+            {
+              "feature": "boll_position.1D",
+              "label": "布林位置(0-1).1D",
+              "importance": 0.518
+            },
+            {
+              "feature": "rsi_roc.1W",
+              "label": "RSI变化率.1W",
+              "importance": 0.323
+            },
+            {
+              "feature": "ema_trend_short.1D",
+              "label": "EMA短趋势%.1D",
+              "importance": 0.16
+            }
+          ],
+          "used_features": [
+            "boll_position.1D",
+            "rsi_roc.1W",
+            "ema_trend_short.1D"
+          ],
+          "positive_count": 8,
+          "positive_rate": 7.6
+        }
+      },
+      "feature_ranking": [
+        {
+          "feature": "rsi_roc.1W",
+          "label": "RSI变化率.1W",
+          "importance": 1.023
+        },
+        {
+          "feature": "boll_position.1D",
+          "label": "布林位置(0-1).1D",
+          "importance": 0.518
+        },
+        {
+          "feature": "atr_roc_pct.1D",
+          "label": "ATR变化率%.1D",
+          "importance": 0.3
+        },
+        {
+          "feature": "ema_trend_short.1D",
+          "label": "EMA短趋势%.1D",
+          "importance": 0.16
+        },
+        {
+          "feature": "ema_trend_long.1D",
+          "label": "价格vs EMA200%.1D",
+          "importance": 0.0
+        }
+      ],
+      "total_trades": 105,
+      "outcome_stats": {
+        "danger_count": 8,
+        "danger_rate": 7.6,
+        "opportunity_count": 5,
+        "opportunity_rate": 4.8
+      },
+      "active_danger_mode": "streak",
+      "analyzed_at": "2026-04-18 10:10"
+    }
+  },
+  "strategy_id": 18,
+  "updated_at": "2026-04-20 10:50"
+}

@@ -1,0 +1,58 @@
+{
+  "strategy_id": 10,
+  "strategy_name": "大富翁-现货",
+  "analysis_group": "底部抄底",
+  "analysis": {
+    "data_sufficiency": {
+      "sample_size_assessment": "仅 12 笔决策。与合约版底部抄底相同，样本不足以做统计分析。",
+      "high_confidence_conclusions": [
+        "样本不足以做任何可靠推断"
+      ],
+      "low_confidence_flags": [
+        "所有结论均处于极低置信度"
+      ]
+    },
+    "risk_assessment": {
+      "level": "low",
+      "summary": "与合约版相同：底部抄底是周期启动器，12 笔样本无法回归分析。现货版无止损（100% 信任），风险结构与合约版不同但回归分析同样无法提供额外信息",
+      "details": [
+        "12 笔决策，0 个显著相关，0 个树模型。策略自身风控：现货版 100% 止损（不止损）vs 合约版 20% 止损"
+      ]
+    },
+    "key_findings": [
+      {
+        "type": "pattern",
+        "confidence": "low",
+        "description": "样本不足，无法分析。结论与合约版底部抄底一致",
+        "evidence": "12 笔决策，Block 1/2/3 全部为空",
+        "recommendation": "暂不做任何环境过滤。底部抄底触发频率极低，回归分析不适用"
+      }
+    ],
+    "environment_profile": {
+      "favorable": "数据不足，无法判断",
+      "hostile": "数据不足，无法判断",
+      "interpretation": "同合约版：底部抄底是极端事件触发器，不适合环境分析"
+    },
+    "cognition_check": {
+      "aligned": [
+        "与合约版结论一致"
+      ],
+      "contradicted": [],
+      "new_insight": [
+        "无"
+      ]
+    },
+    "cross_validation_insight": "全部为空",
+    "overall_assessment": "底部抄底不需要回归分析。现货版 100% 止损（不止损）与合约版 20% 止损的差异是策略设计层面的决策，不是回归分析能解决的问题",
+    "follow_up_hypotheses": []
+  },
+  "meta": {
+    "model": "gehrman-manual-v1",
+    "prompt_length": 0,
+    "response_length": 0,
+    "note": "格尔曼手工分析，基于四层递进框架",
+    "outcome_overrides": {},
+    "danger_mode": "big_loss"
+  },
+  "created_at": "2026-03-18 10:14:02"
+}

@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}{{ '编辑策略组' if is_edit else '新建策略组' }}{% endblock %}
+
+{% block head %}
+<style>
+.strategy-select-list { display: flex; flex-direction: column; gap: 8px; }
+.strategy-select-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; background: var(--bg-input);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    cursor: pointer; transition: var(--transition);
+}
+.strategy-select-item:hover { border-color: var(--border-light); background: var(--bg-card-hover); }
+.strategy-select-item.selected { border-color: var(--accent); background: var(--accent-dim); }
+.strategy-select-item input[type="checkbox"] { display: none; }
+.strategy-select-check {
+    width: 20px; height: 20px; border: 2px solid var(--border-light);
+    border-radius: 4px; display: flex; align-items: center; justify-content: center;
+    transition: var(--transition); flex-shrink: 0;
+}
+.strategy-select-item.selected .strategy-select-check {
+    background: var(--accent); border-color: var(--accent);
+}
+.strategy-select-check::after {
+    content: '✓'; color: #fff; font-size: 0.75rem; opacity: 0;
+    transition: var(--transition);
+}
+.strategy-select-item.selected .strategy-select-check::after { opacity: 1; }
+.strategy-select-info { flex: 1; min-width: 0; }
+.strategy-select-name { font-size: 0.95rem; font-weight: 500; color: var(--text-heading); }
+.strategy-select-detail { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
+
+.capital-summary {
+    margin-top: 16px; padding: 14px 18px;
+    background: var(--bg-input); border: 1px solid var(--border);
+    border-radius: var(--radius); font-size: 0.88rem;
+}
+.capital-summary-row { display: flex; justify-content: space-between; padding: 4px 0; }
+.capital-summary-label { color: var(--text-secondary); }
+.capital-summary-value { color: var(--text-heading); font-weight: 500; }
+.capital-summary-value.warning { color: var(--loss); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="main-container">
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ '编辑策略组' if is_edit else '新建策略组' }}</h1>
+        <p class="page-subtitle">{{ '修改策略组配置' if is_edit else '创建策略组合，评估多策略整体表现' }}</p>
+    </div>
+    <a href="javascript:history.back()" class="btn btn-ghost btn-sm">← 返回</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="POST" style="max-width: 640px;" id="groupForm">
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">策略组名称 <span class="required">*</span></label>
+                    <input type="text" name="name" class="form-control"
+                           placeholder="如：我的策略组合" required
+                           value="{{ group.name if is_edit else '' }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">总资金 (USDT) <span class="required">*</span></label>
+                    <input type="number" name="total_capital" class="form-control" id="totalCapitalInput"
+                           placeholder="如：5000" step="0.01" min="0" required
+                           value="{{ group.total_capital if is_edit else '' }}"
+                           oninput="updateCapitalSummary()">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">备注</label>
+                <textarea name="description" class="form-control" rows="2"
+                          placeholder="可选，记录策略组合的说明">{{ group.description if is_edit else '' }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">选择策略 <span class="required">*</span></label>
+                <div class="form-hint mb-2">勾选要加入策略组的策略，各策略的初始本金之和不能超过总资金</div>
+                {% if strategies %}
+                <div class="strategy-select-list" id="strategyList">
+                    {% for s in strategies %}
+                    <label class="strategy-select-item {{ 'selected' if is_edit and s.id in group.strategy_ids else '' }}"
+                           onclick="toggleStrategySelect(this)">
+                        <input type="checkbox" name="strategy_ids" value="{{ s.id }}"
+                               {{ 'checked' if is_edit and s.id in group.strategy_ids else '' }}
+                               data-capital="{{ s.initial_capital }}">
+                        <div class="strategy-select-check"></div>
+                        <div class="strategy-select-info">
+                            <div class="strategy-select-name">{{ s.name }} <span class="badge badge-accent">{{ s.version }}</span></div>
+                            <div class="strategy-select-detail">
+                                {{ s.pair or '-' }} · 本金 {{ '{:,.0f}'.format(s.initial_capital) }} USDT · {{ s.leverage }}x杠杆
+                                {% if s.date_range_start %} · {{ s.date_range_start }} ~ {{ s.date_range_end }}{% endif %}
+                            </div>
+                        </div>
+                        <div style="text-align:right; flex-shrink:0;">
+                            <div style="font-size:0.95rem; font-weight:500; color:var(--text-heading);">{{ '{:,.0f}'.format(s.initial_capital) }}</div>
+                            <div style="font-size:0.72rem; color:var(--text-muted);">USDT</div>
+                        </div>
+                    </label>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div style="padding: 20px; text-align:center; color:var(--text-muted); font-size: 0.88rem;">
+                    暂无策略。<a href="{{ url_for('strategy.strategy_create') }}">先创建策略</a>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- 资金汇总 -->
+            <div class="capital-summary" id="capitalSummary">
+                <div class="capital-summary-row">
+                    <span class="capital-summary-label">已选策略资金合计</span>
+                    <span class="capital-summary-value" id="tradingCapitalDisplay">0.00 USDT</span>
+                </div>
+                <div class="capital-summary-row">
+                    <span class="capital-summary-label">备用资金</span>
+                    <span class="capital-summary-value" id="reserveCapitalDisplay">0.00 USDT</span>
+                </div>
+                <div class="capital-summary-row" style="border-top: 1px solid var(--border); margin-top: 6px; padding-top: 8px;">
+                    <span class="capital-summary-label" style="font-weight:500;">资金占用比</span>
+                    <span class="capital-summary-value" id="capitalRatioDisplay">0%</span>
+                </div>
+            </div>
+
+            <div style="padding-top: 20px;">
+                <button type="submit" class="btn btn-primary">{{ '保存修改' if is_edit else '创建策略组' }}</button>
+                <a href="javascript:history.back()" class="btn btn-ghost" style="margin-left: 8px;">取消</a>
+            </div>
+
+        </form>
+    </div>
+</div>
+</div><!-- main-container -->
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleStrategySelect(label) {
+    var checkbox = label.querySelector('input[type="checkbox"]');
+    // 延迟一帧让 checkbox 先更新
+    setTimeout(function() {
+        if (checkbox.checked) {
+            label.classList.add('selected');
+        } else {
+            label.classList.remove('selected');
+        }
+        updateCapitalSummary();
+    }, 0);
+}
+
+function updateCapitalSummary() {
+    var totalInput = document.getElementById('totalCapitalInput');
+    var totalCapital = parseFloat(totalInput.value) || 0;
+
+    var checkboxes = document.querySelectorAll('#strategyList input[type="checkbox"]:checked');
+    var tradingCapital = 0;
+    checkboxes.forEach(function(cb) {
+        tradingCapital += parseFloat(cb.getAttribute('data-capital')) || 0;
+    });
+
+    var reserve = totalCapital - tradingCapital;
+    var ratio = totalCapital > 0 ? (tradingCapital / totalCapital * 100) : 0;
+
+    document.getElementById('tradingCapitalDisplay').textContent = tradingCapital.toFixed(2) + ' USDT';
+
+    var reserveEl = document.getElementById('reserveCapitalDisplay');
+    reserveEl.textContent = reserve.toFixed(2) + ' USDT';
+    reserveEl.className = 'capital-summary-value' + (reserve < 0 ? ' warning' : '');
+
+    var ratioEl = document.getElementById('capitalRatioDisplay');
+    ratioEl.textContent = ratio.toFixed(1) + '%';
+    ratioEl.className = 'capital-summary-value' + (ratio > 100 ? ' warning' : '');
+}
+
+// 初始化
+updateCapitalSummary();
+</script>
+{% endblock %}

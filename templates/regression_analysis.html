@@ -1,0 +1,3613 @@
+{% extends "base.html" %}
+{% block title %}市场回归{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<style>
+/* ─── 布局 ─── */
+.ra-page { display:flex; gap:0; height:calc(100vh - 56px); overflow:hidden; }
+.ra-sidebar {
+  width:180px; min-width:180px;
+  border-right:1px solid var(--border);
+  background:var(--bg-card);
+  padding:12px 0; overflow-y:auto;
+}
+.ra-sidebar h3 {
+  font-size:0.75rem; color:var(--text-muted);
+  padding:0 12px; margin:0 0 8px;
+  text-transform:uppercase; letter-spacing:0.5px;
+}
+.ra-strat-item {
+  display:block; padding:8px 12px;
+  cursor:pointer; font-size:0.85rem;
+  color:var(--text-heading);
+  border-left:3px solid transparent;
+  transition: all 0.15s;
+}
+.ra-strat-item:hover { background:var(--bg-hover, rgba(82,96,119,0.08)); }
+.ra-strat-item.active {
+  border-left-color:var(--accent);
+  background:var(--bg-hover, rgba(82,96,119,0.08));
+  font-weight:600;
+}
+.ra-strat-meta { font-size:0.7rem; color:var(--text-muted); margin-top:2px; }
+
+/* ─── 指标库 ─── */
+.ra-divider {
+  height:1px; background:var(--border); margin:12px 0;
+}
+.ra-ind-item {
+  display:block; padding:6px 12px;
+  cursor:pointer; font-size:0.78rem;
+  color:var(--text-body);
+  border-left:3px solid transparent;
+  transition: all 0.15s;
+}
+.ra-ind-item:hover { background:var(--bg-hover, rgba(82,96,119,0.08)); color:var(--text-heading); }
+.ra-ind-cat {
+  font-size:0.65rem; color:var(--text-muted);
+  padding:0 12px; margin:8px 0 2px;
+  text-transform:uppercase; letter-spacing:0.3px; font-weight:600;
+}
+/* 指标浮窗 */
+.ra-ind-popup {
+  position:fixed; z-index:999;
+  width:380px; max-height:420px; overflow-y:auto;
+  background:var(--bg-card-solid); border:1px solid var(--border);
+  border-radius:10px; padding:16px 18px;
+  box-shadow:0 8px 30px rgba(0,0,0,0.18);
+  font-size:0.78rem; line-height:1.7;
+  pointer-events:auto;
+}
+.ra-ind-popup h4 { font-size:0.9rem; font-weight:700; color:var(--text-heading); margin:0 0 8px; }
+.ra-ind-popup .ind-section { margin-bottom:10px; }
+.ra-ind-popup .ind-label { font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.3px; margin-bottom:2px; }
+.ra-ind-popup .ind-formula { font-family:'SF Mono','Fira Code',monospace; font-size:0.72rem; background:var(--bg-page); padding:6px 8px; border-radius:4px; color:var(--accent); }
+
+/* ─── 自定义公式侧边栏 ─── */
+.fm-section-header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0 12px; margin-bottom:6px;
+}
+.fm-section-header h3 { margin:0; }
+.fm-add-btn {
+  font-size:0.7rem; color:var(--accent); cursor:pointer;
+  background:none; border:none; padding:0; font-weight:600;
+}
+.fm-add-btn:hover { opacity:0.7; }
+.fm-item {
+  display:flex; align-items:center;
+  padding:5px 12px; font-size:0.78rem; color:var(--text-body); cursor:default;
+}
+.fm-item:hover { background:var(--bg-hover, rgba(82,96,119,0.08)); }
+.fm-item-dot { width:8px; height:8px; border-radius:50%; margin-right:7px; flex-shrink:0; }
+.fm-item-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fm-item-actions { display:none; gap:3px; margin-left:4px; }
+.fm-item:hover .fm-item-actions { display:flex; }
+.fm-item-btn { font-size:0.65rem; color:var(--text-muted); cursor:pointer; background:none; border:none; padding:0 2px; }
+.fm-item-btn:hover { color:var(--text-heading); }
+.fm-empty-tip { font-size:0.72rem; color:var(--text-muted); padding:4px 12px; }
+
+/* ─── 公式构建器 Modal ─── */
+.fm-modal { max-width:600px; width:92%; }
+.fm-modal .ra-gehrman-modal-body { padding:20px 24px; }
+.fm-body { display:flex; flex-direction:column; gap:18px; }
+/* 通用字段 */
+.fm-label { font-size:0.7rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.4px; margin-bottom:6px; display:block; font-weight:600; }
+.fm-input {
+  width:100%; box-sizing:border-box; padding:8px 12px; border-radius:8px;
+  border:1px solid var(--border); background:var(--bg-input,var(--bg-page));
+  color:var(--text-heading); font-size:0.82rem; transition:border-color 0.15s;
+}
+.fm-input:focus { outline:none; border-color:var(--accent); }
+/* 顶部行：名称 + 颜色 */
+.fm-head-row { display:flex; gap:12px; align-items:flex-start; }
+.fm-head-row .fm-group { flex:1; }
+.fm-head-row .fm-group-color { flex:0 0 auto; }
+.fm-color-btn {
+  width:36px; height:36px; border-radius:8px; border:2px solid var(--border);
+  cursor:pointer; padding:0; transition:border-color 0.15s; margin-top:1px;
+}
+.fm-color-btn:hover { border-color:var(--accent); }
+/* 逻辑切换 */
+.fm-logic-bar { display:inline-flex; border-radius:8px; overflow:hidden; border:1px solid var(--border); }
+.fm-logic-opt {
+  padding:6px 16px; font-size:0.78rem; font-weight:600; cursor:pointer;
+  border:none; background:var(--bg-input,var(--bg-page)); color:var(--text-muted);
+  transition:all 0.15s; letter-spacing:0.2px;
+}
+.fm-logic-opt.active { background:var(--accent); color:#fff; }
+.fm-logic-opt:not(.active):hover { color:var(--text-heading); }
+/* 条件表格 */
+.fm-cond-table { width:100%; border-collapse:separate; border-spacing:0 4px; }
+.fm-cond-table th {
+  font-size:0.65rem; color:var(--text-muted); text-transform:uppercase;
+  letter-spacing:0.3px; font-weight:600; padding:0 4px 4px; text-align:left;
+}
+.fm-cond-table th:nth-child(2) { width:64px; }
+.fm-cond-table th:nth-child(3) { width:52px; }
+.fm-cond-table th:nth-child(4) { width:76px; }
+.fm-cond-table th:last-child { width:28px; }
+.fm-cond-table td { padding:0 2px; }
+.fm-cond-table tr td:first-child { padding-left:0; }
+.fm-cond-table tr td:last-child { padding-right:0; }
+.fm-sel {
+  width:100%; padding:7px 8px; border-radius:6px; border:1px solid var(--border);
+  background:var(--bg-input,var(--bg-page)); color:var(--text-heading);
+  font-size:0.78rem; cursor:pointer; transition:border-color 0.15s;
+  -webkit-appearance:none; appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 8px center; padding-right:22px;
+}
+.fm-sel:focus { outline:none; border-color:var(--accent); }
+.fm-num {
+  width:100%; box-sizing:border-box; padding:7px 8px; border-radius:6px;
+  border:1px solid var(--border); background:var(--bg-input,var(--bg-page));
+  color:var(--text-heading); font-size:0.78rem; text-align:right;
+  transition:border-color 0.15s;
+  -moz-appearance:textfield;
+}
+.fm-num::-webkit-inner-spin-button, .fm-num::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+.fm-num:focus { outline:none; border-color:var(--accent); }
+.fm-del-btn {
+  width:26px; height:26px; border-radius:6px; border:none;
+  background:transparent; color:var(--text-muted); font-size:0.85rem;
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  transition:all 0.12s;
+}
+.fm-del-btn:hover { background:rgba(239,68,68,0.1); color:var(--loss,#ef4444); }
+.fm-del-btn:disabled { opacity:0.25; cursor:default; pointer-events:none; }
+/* 逻辑分隔标签（行间） */
+.fm-logic-sep td {
+  text-align:center; padding:1px 0;
+  font-size:0.65rem; font-weight:700; color:var(--accent);
+  letter-spacing:0.5px; text-transform:uppercase;
+}
+/* 添加按钮 */
+.fm-add-row {
+  width:100%; padding:8px; border-radius:8px; border:1px dashed var(--border);
+  background:transparent; color:var(--text-muted); font-size:0.75rem;
+  cursor:pointer; transition:all 0.15s; margin-top:2px;
+}
+.fm-add-row:hover { border-color:var(--accent); color:var(--accent); }
+/* 预览 */
+.fm-preview-box {
+  padding:10px 14px; border-radius:8px; background:var(--bg-input,var(--bg-page));
+  border:1px solid var(--border); font-family:'SF Mono','Fira Code',monospace;
+  font-size:0.75rem; color:var(--accent); line-height:1.6; word-break:break-all;
+  min-height:20px;
+}
+/* 底栏 */
+.fm-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.fm-error-text { font-size:0.75rem; color:var(--loss,#ef4444); flex:1; }
+.fm-save {
+  padding:8px 24px; border-radius:8px; border:none;
+  background:var(--accent); color:#fff; font-size:0.82rem; font-weight:600;
+  cursor:pointer; transition:opacity 0.15s; flex-shrink:0;
+}
+.fm-save:hover { opacity:0.85; }
+
+/* ─── 主内容（带右侧面板） ─── */
+.ra-main {
+  flex:1; min-width:0; padding:16px 20px; overflow-y:auto;
+  transition: margin-right 0.3s ease;
+}
+.ra-main.panel-open { margin-right: 640px; }
+
+/* ─── 控制面板 ─── */
+.ra-control {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:10px; padding:12px 16px; margin-bottom:12px;
+}
+.ra-ctrl-row1 {
+  display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+}
+.ra-control-title { font-size:1rem; font-weight:700; color:var(--text-heading); }
+.ra-control-info { font-size:0.75rem; color:var(--text-muted); }
+.ra-run-btn {
+  padding:6px 16px; border:none; border-radius:6px;
+  background:var(--accent); color:#fff; font-weight:600;
+  cursor:pointer; font-size:0.8rem; transition:opacity 0.2s;
+}
+.ra-run-btn:hover { opacity:0.85; }
+.ra-run-btn:disabled { opacity:0.5; cursor:not-allowed; }
+.ra-outcome-tags {
+  display:flex; gap:6px; flex-wrap:wrap; align-items:center;
+}
+.ra-ot-tag {
+  display:inline-flex; align-items:center; gap:4px;
+  font-size:0.72rem; padding:3px 8px; border-radius:4px;
+  border:none; background:transparent;
+  cursor:pointer; user-select:none; transition:all 0.15s;
+}
+.ra-ot-tag.active { background:transparent; }
+.ra-ot-tag .ot-check { display:none; }
+.ra-ot-tag.active .ot-check { display:none; }
+.ra-ot-input {
+  width:52px; padding:1px 4px; border:1px solid var(--border);
+  border-radius:3px; font-size:0.7rem; text-align:center;
+  background:var(--bg-page); color:var(--text-body);
+}
+
+/* ─── 热力图 ─── */
+.ra-heatmap-card {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:10px; padding:16px; margin-bottom:12px;
+  overflow-x:auto;
+}
+.ra-card-title {
+  font-size:0.9rem; font-weight:700; color:var(--text-heading);
+  margin-bottom:8px;
+}
+#heatmapChart { height:680px; width:100%; }
+
+/* ─── 全局相关性表格 ─── */
+.ra-corr-table-card {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:10px; padding:12px 16px; margin-bottom:12px;
+  overflow-x:auto;
+}
+.ra-corr-table {
+  width:100%; border-collapse:collapse; font-size:0.78rem;
+}
+.ra-corr-table th {
+  text-align:left; padding:6px 8px; font-weight:600; font-size:0.7rem;
+  border-bottom:1.5px solid var(--border); color:var(--text-heading);
+  white-space:nowrap;
+}
+.ra-corr-table td {
+  padding:5px 8px; border-bottom:1px solid var(--border); color:var(--text-body);
+}
+.ra-corr-table tr:last-child td { border-bottom:none; }
+.corr-bar {
+  display:inline-block; height:8px; border-radius:2px; vertical-align:middle;
+}
+.corr-pos { background:var(--chart-down); }
+.corr-neg { background:var(--accent); }
+.corr-val { font-weight:600; }
+.corr-val.positive { color:var(--chart-down); }
+.corr-val.negative { color:var(--accent); }
+/* FDR 标注 */
+.fdr-badge {
+  display:inline-block; font-size:0.58rem; padding:1px 4px;
+  border-radius:3px; white-space:nowrap; vertical-align:middle; margin-left:4px;
+}
+.fdr-badge.pass { background:rgba(16,185,129,0.12); color:var(--chart-up); }
+.fdr-badge.fail { background:rgba(251,191,36,0.12); color:var(--warning); }
+
+/* ─── 可靠性诊断表 ─── */
+.ra-diag-card {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:10px; margin-bottom:12px; overflow:hidden;
+}
+.ra-diag-header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:12px 16px; cursor:pointer; user-select:none;
+}
+.ra-diag-header:hover { background:var(--bg-hover, rgba(82,96,119,0.04)); }
+.ra-diag-body { padding:0 16px 12px; overflow-x:auto; }
+.ra-diag-table {
+  width:100%; border-collapse:collapse; font-size:0.75rem;
+}
+.ra-diag-table th {
+  text-align:left; padding:6px 8px; font-weight:600; font-size:0.68rem;
+  border-bottom:1.5px solid var(--border); color:var(--text-heading);
+  white-space:nowrap;
+}
+.ra-diag-table td {
+  padding:5px 8px; border-bottom:1px solid var(--border); color:var(--text-body);
+  vertical-align:top;
+}
+.ra-diag-table tr:last-child td { border-bottom:none; }
+.diag-level {
+  display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px;
+  vertical-align:middle;
+}
+.diag-level.reliable { background:var(--chart-up); }
+.diag-level.warning { background:var(--warning); }
+.diag-level.unreliable { background:var(--chart-down); }
+.diag-issues { font-size:0.7rem; color:var(--text-muted); line-height:1.5; }
+.ra-diag-summary {
+  font-size:0.72rem; color:var(--text-muted); margin-left:auto;
+}
+.ra-disclaimer {
+  font-size:0.7rem; color:var(--text-muted); padding:8px 12px;
+  margin-top:4px; border-top:1px solid var(--border);
+  line-height:1.5; text-align:center;
+}
+
+/* ─── 洞察摘要 ─── */
+.ra-insights-card {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:10px; padding:16px; margin-bottom:12px;
+  overflow-x:auto;
+}
+.ra-insight-item {
+  padding:6px 10px; margin-bottom:4px;
+  border-radius:6px; font-size:0.78rem;
+  line-height:1.5; display:flex; gap:6px; align-items:flex-start;
+}
+.ra-insight-item.high { background:rgba(239,68,68,0.08); border-left:3px solid var(--chart-down); }
+.ra-insight-item.medium { background:rgba(251,191,36,0.08); border-left:3px solid var(--warning); }
+.ra-insight-badge {
+  display:inline-block; font-size:0.62rem; padding:1px 5px;
+  border-radius:3px; white-space:nowrap; flex-shrink:0; margin-top:2px;
+}
+.ra-insight-badge.consistent { background:rgba(16,185,129,0.15); color:var(--chart-up); }
+.ra-insight-badge.new_finding { background:rgba(79,140,229,0.15); color:var(--accent); }
+
+/* ─── 分桶分析（通用） ─── */
+.ra-bucket-card {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:10px; padding:14px; margin-bottom:10px;
+  overflow-x:auto;
+}
+.ra-bucket-card.highlighted { border-color:var(--accent); box-shadow:0 0 0 2px rgba(82,96,119,0.15); }
+.ra-bucket-title { font-size:0.85rem; font-weight:600; color:var(--text-heading); }
+.ra-bucket-sub { font-size:0.72rem; color:var(--text-muted); }
+.ra-bucket-table {
+  width:100%; border-collapse:collapse; font-size:0.75rem; margin-top:8px;
+}
+.ra-bucket-table th {
+  text-align:left; padding:5px 6px; font-weight:600; font-size:0.68rem;
+  border-bottom:1.5px solid var(--border); color:var(--text-heading);
+}
+.ra-bucket-table td {
+  padding:4px 6px; border-bottom:1px solid var(--border); color:var(--text-body);
+}
+.ra-bucket-table tr:last-child td { border-bottom:none; }
+.ra-bucket-table .baseline-row {
+  background:var(--bg-hover, rgba(82,96,119,0.04)); font-weight:600;
+}
+.dev-high { color:var(--chart-down); font-weight:600; }
+.dev-low { color:var(--chart-up); font-weight:600; }
+
+/* ─── 信号行高亮（单向偏离 = 可直接决策） ─── */
+.bucket-row-reduce { background:rgba(239,68,68,0.06); }
+.bucket-row-reduce td:first-child { border-left:3px solid var(--chart-down); padding-left:3px; }
+.bucket-row-add { background:rgba(34,197,94,0.06); }
+.bucket-row-add td:first-child { border-left:3px solid var(--chart-up); padding-left:3px; }
+.bucket-row-amplify { background:rgba(245,158,11,0.04); }
+.signal-tag {
+  display:inline-block; padding:1px 5px; border-radius:3px;
+  font-size:0.6rem; font-weight:700; white-space:nowrap; letter-spacing:0.3px;
+}
+.signal-tag.reduce { background:rgba(239,68,68,0.12); color:var(--loss); }
+.signal-tag.add { background:rgba(16,185,129,0.12); color:var(--chart-up); }
+.signal-tag.amplify { background:rgba(251,191,36,0.10); color:var(--warning); }
+
+.ra-bucket-insights {
+  margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);
+}
+
+/* ─── 右侧面板（非 overlay，推挤式） ─── */
+.ra-panel {
+  position:fixed; top:56px; right:-640px; width:640px;
+  height:calc(100vh - 56px); background:var(--bg-card-solid); backdrop-filter:none;
+  border-left:1px solid var(--border); z-index:80;
+  transition:right 0.3s ease; display:flex; flex-direction:column;
+  /* 面板内部强制使用不透明背景 */
+  --bg-card: var(--bg-card-solid);
+  --bg-surface: var(--bg-card-solid);
+  --bg-page: var(--bg-card-solid);
+}
+.ra-panel.open { right:0; }
+.ra-panel-header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:12px 16px; border-bottom:1px solid var(--border); flex-shrink:0;
+}
+.ra-panel-title { font-size:0.9rem; font-weight:600; color:var(--text-heading); }
+.ra-panel-close {
+  background:none; border:none; font-size:1.2rem;
+  cursor:pointer; color:var(--text-muted); padding:0 4px;
+}
+.ra-panel-close:hover { color:var(--text-heading); }
+.ra-panel-body { flex:1; overflow-y:auto; padding:10px 12px; }
+
+/* ─── 面板筛选条 ─── */
+.ra-panel-filter {
+  display:flex; gap:8px; padding:8px 16px;
+  border-bottom:1px solid var(--border); flex-shrink:0; align-items:center;
+}
+.ra-panel-filter label { font-size:0.7rem; color:var(--text-muted); white-space:nowrap; }
+.ra-panel-filter select {
+  flex:1; padding:4px 6px; border:1px solid var(--border);
+  border-radius:4px; font-size:0.75rem; background:var(--bg-page);
+  color:var(--text-body); max-width:140px;
+}
+.ra-panel-filter .filter-count {
+  font-size:0.7rem; color:var(--text-muted); margin-left:auto; white-space:nowrap;
+}
+
+/* ─── 分析组 Tab ─── */
+.ra-group-tabs {
+  display:flex; gap:0; margin-top:8px; border-bottom:2px solid var(--border);
+}
+.ra-group-tab {
+  padding:7px 20px; border:none; border-bottom:2px solid transparent;
+  margin-bottom:-2px; background:none; color:var(--text-muted); font-size:0.82rem;
+  cursor:pointer; transition:all 0.15s; font-weight:500;
+}
+.ra-group-tab:hover { color:var(--accent); border-bottom-color:rgba(82,96,119,0.3); }
+.ra-group-tab.active { color:var(--accent); border-bottom-color:var(--accent); font-weight:600; }
+.ra-group-tab-body {
+  padding:10px 0 0;
+}
+.ra-group-info {
+  font-size:0.7rem; color:var(--text-muted); margin-top:6px;
+}
+/* ─── ABCD 并列 ─── */
+.ms-states-grid {
+  display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;
+}
+.ms-states-grid .ms-state-card {
+  margin-bottom:0;
+}
+
+/* ─── 阈值保存/重置 ─── */
+.ra-ot-actions {
+  display:flex; gap:4px; margin-left:4px; align-items:center;
+}
+.ra-ot-btn {
+  padding:3px 8px; border:1px solid var(--border); border-radius:4px;
+  font-size:0.68rem; cursor:pointer; background:var(--bg-card);
+  color:var(--text-body); transition:all 0.15s; white-space:nowrap;
+}
+.ra-ot-btn:hover { border-color:var(--accent); color:var(--accent); }
+.ra-ot-btn.saved { border-color:var(--chart-up); color:var(--chart-up); }
+
+/* ─── 洞察表格 ─── */
+.ra-insight-table {
+  width:100%; border-collapse:collapse; font-size:0.75rem;
+}
+.ra-insight-table th {
+  text-align:left; padding:5px 8px; font-weight:600; font-size:0.68rem;
+  border-bottom:1.5px solid var(--border); color:var(--text-heading);
+  white-space:nowrap;
+}
+.ra-insight-table td {
+  padding:4px 8px; border-bottom:1px solid var(--border); color:var(--text-body);
+}
+.ra-insight-table tr:last-child td { border-bottom:none; }
+.dev-badge {
+  display:inline-block; padding:1px 6px; border-radius:3px;
+  font-size:0.68rem; font-weight:600; white-space:nowrap;
+}
+.dev-badge.high { background:rgba(239,68,68,0.1); color:var(--chart-down); }
+.dev-badge.medium { background:rgba(251,191,36,0.1); color:var(--warning); }
+
+/* ─── 查看全部按钮 ─── */
+.ra-view-all-btn {
+  display:inline-flex; align-items:center; gap:6px;
+  padding:6px 14px; border:1px solid var(--border);
+  border-radius:6px; background:var(--bg-card);
+  color:var(--text-body); font-size:0.78rem;
+  cursor:pointer; transition:all 0.15s;
+}
+.ra-view-all-btn:hover { border-color:var(--accent); color:var(--accent); }
+
+/* ─── Loading / Empty ─── */
+.ra-loading {
+  display:flex; align-items:center; justify-content:center;
+  padding:60px 0; color:var(--text-muted); font-size:0.9rem;
+}
+.ra-loading .spinner {
+  width:24px; height:24px; border:3px solid var(--border);
+  border-top-color:var(--accent); border-radius:50%;
+  animation:spin 0.8s linear infinite; margin-right:12px;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+@keyframes fadeIn { from { opacity:0; transform:translateY(-4px); } to { opacity:1; } }
+.ra-empty { text-align:center; padding:80px 0; color:var(--text-muted); }
+.ra-empty-icon { font-size:3rem; margin-bottom:12px; opacity:0.3; }
+.ra-empty-text { font-size:0.9rem; }
+
+/* ─── Block 2: 市场状态分析（双树 ABCD） ─── */
+.ra-ms-card {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:10px; padding:16px; margin-bottom:12px;
+}
+/* 复用 rebalance 的市场状态样式 */
+.ra-ms-card .ms-state-card {
+  background:var(--bg-card); border:1px solid var(--border); border-radius:10px;
+  padding:12px 14px; margin-bottom:10px; position:relative;
+}
+.ra-ms-card .ms-state-header {
+  display:flex; align-items:center; gap:8px; margin-bottom:6px;
+}
+.ra-ms-card .ms-state-dot { display:inline-block; width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.ra-ms-card .ms-state-name { font-size:0.88rem; font-weight:800; color:var(--text-heading); }
+.ra-ms-card .ms-state-count {
+  font-size:0.68rem; color:var(--text-muted); font-weight:600;
+  margin-left:auto; background:rgba(128,128,128,0.08); padding:2px 8px; border-radius:10px;
+}
+.ra-ms-card .ms-state-rule {
+  font-size:0.75rem; color:var(--text-heading); line-height:1.6;
+  padding:6px 10px; background:rgba(128,128,128,0.04); border-radius:6px;
+  margin-bottom:8px; word-break:break-all;
+}
+.ra-ms-card .cond-tf { color:var(--text-muted); font-size:0.68rem; font-weight:600; }
+.ra-ms-card .cond-indicator { color:var(--text-heading); font-weight:700; }
+.ra-ms-card .cond-meaning { color:var(--accent); font-weight:600; }
+.ra-ms-card .cond-sep { color:var(--text-muted); font-weight:400; margin:0 2px; }
+.ra-ms-card .ms-state-stats {
+  display:flex; gap:12px; font-size:0.72rem; color:var(--text-muted);
+}
+.ra-ms-card .ms-state-stats strong { color:var(--text-heading); font-weight:700; }
+/* 树信息 */
+.ra-ms-card .ms-tree-info {
+  background:rgba(128,128,128,0.04); border-radius:8px; padding:8px 10px;
+  margin-bottom:10px; font-size:0.72rem; color:var(--text-muted); line-height:1.6;
+}
+.ra-ms-card .ms-tree-info strong { color:var(--text-heading); }
+.ra-ms-card .ms-tree-badge {
+  display:inline-block; padding:1px 6px; border-radius:4px;
+  font-size:0.62rem; font-weight:700; letter-spacing:0.3px;
+}
+.ra-ms-card .ms-tree-badge.danger { background:rgba(239,68,68,0.12); color:var(--loss); }
+.ra-ms-card .ms-tree-badge.opportunity { background:rgba(16,185,129,0.12); color:var(--chart-up); }
+/* 可折叠 */
+.ra-ms-card .ms-tree-collapse { margin-bottom:10px; }
+.ra-ms-card .ms-tree-toggle {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:6px 10px; background:rgba(128,128,128,0.04); border-radius:8px;
+  cursor:pointer; font-size:0.72rem; font-weight:600; color:var(--text-muted);
+  user-select:none;
+}
+.ra-ms-card .ms-tree-toggle:hover { background:rgba(128,128,128,0.08); }
+.ra-ms-card .ms-tree-arrow { transition:transform 0.2s; font-size:0.68rem; }
+.ra-ms-card .ms-tree-collapse.expanded .ms-tree-arrow { transform:rotate(90deg); }
+.ra-ms-card .ms-tree-content { display:none; padding-top:8px; }
+.ra-ms-card .ms-tree-collapse.expanded .ms-tree-content { display:block; }
+/* 特征排名 */
+.ra-ms-card .ms-ranking-item {
+  display:flex; align-items:center; gap:6px; padding:4px 0;
+  font-size:0.74rem; border-bottom:1px solid rgba(128,128,128,0.06);
+}
+.ra-ms-card .ms-ranking-item:last-child { border-bottom:none; }
+.ra-ms-card .ms-rank-medal { font-size:0.72rem; min-width:22px; text-align:center; font-weight:800; color:var(--text-heading); }
+.ra-ms-card .ms-rank-name { flex:1; color:var(--text-heading); font-weight:600; }
+.ra-ms-card .ms-rank-bar {
+  width:60px; height:6px; background:rgba(128,128,128,0.1); border-radius:3px; overflow:hidden;
+}
+.ra-ms-card .ms-rank-fill { height:100%; background:var(--accent); border-radius:3px; transition:width 0.3s; }
+.ra-ms-card .ms-rank-val { font-size:0.68rem; color:var(--text-muted); min-width:30px; text-align:right; }
+.ra-fi-bar-fill { height:100%; border-radius:2px; background:var(--accent); }
+
+/* ─── Block 3: 交叉验证 ─── */
+.ra-cv-card {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:10px; padding:16px; margin-bottom:12px;
+}
+.ra-cv-summary {
+  display:flex; gap:16px; margin-bottom:12px; flex-wrap:wrap;
+}
+.ra-cv-stat {
+  text-align:center; padding:8px 16px; border-radius:8px;
+  background:var(--bg-page); border:1px solid var(--border); min-width:80px;
+}
+.ra-cv-stat .num { font-size:1.4rem; font-weight:700; color:var(--text-heading); }
+.ra-cv-stat .lbl { font-size:0.68rem; color:var(--text-muted); margin-top:2px; }
+.ra-cv-list { margin-top:8px; }
+.ra-cv-section-title { font-size:0.75rem; font-weight:600; color:var(--text-heading); margin:10px 0 4px; }
+.ra-cv-item {
+  display:inline-flex; align-items:center; gap:4px;
+  padding:3px 8px; margin:2px; border-radius:4px; font-size:0.72rem;
+}
+.ra-cv-item.overlap { background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.2); color:var(--chart-up); }
+.ra-cv-item.b1only { background:rgba(79,140,229,0.08); border:1px solid rgba(79,140,229,0.15); color:var(--accent); }
+.ra-cv-item.b2only { background:rgba(139,92,246,0.08); border:1px solid rgba(139,92,246,0.15); color:var(--chart-5); }
+
+/* ─── Block 4: 格尔曼分析 ─── */
+.ra-gehrman-card {
+  margin:16px 0 0; padding:20px 24px; border-radius:var(--radius-lg);
+  border:1px solid var(--border); background:var(--bg-card);
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  box-shadow:var(--shadow);
+}
+.ra-gehrman-header {
+  display:flex; align-items:center; gap:10px; margin-bottom:4px;
+}
+.ra-gehrman-title {
+  font-size:0.88rem; font-weight:700; color:var(--text-heading); letter-spacing:0.3px;
+}
+.ra-gehrman-subtitle {
+  font-size:0.68rem; color:var(--text-muted); font-weight:400;
+}
+.ra-gehrman-status {
+  margin-left:auto; font-size:0.68rem; color:var(--text-muted); white-space:nowrap;
+}
+/* 整体评估摘要区域 */
+.ra-gehrman-summary {
+  margin-top:12px; padding:14px 18px; border-radius:12px;
+  background:rgba(82,96,119,0.04); font-size:0.82rem; color:var(--text-primary);
+  font-weight:400; line-height:1.75; letter-spacing:0.01em;
+}
+.ra-gehrman-summary:empty { display:none; }
+/* 展开/收起按钮 */
+.ra-gehrman-toggle {
+  margin-top:10px; padding:6px 0; font-size:0.72rem; color:var(--text-muted);
+  cursor:pointer; user-select:none; text-align:center; transition:color 0.15s;
+}
+.ra-gehrman-toggle:hover { color:var(--text-heading); }
+/* 展开区域：待验证假设 + 详细分析按钮 */
+.ra-gehrman-expandable {
+  margin-top:12px; padding-top:12px; border-top:1px solid var(--border);
+}
+.ra-gehrman-expandable .gehrman-hypotheses-title {
+  font-size:0.72rem; font-weight:600; color:var(--text-muted); margin-bottom:6px;
+}
+.ra-gehrman-expandable .gehrman-hypothesis-item {
+  font-size:0.75rem; color:var(--text-primary); padding:8px 0;
+  border-bottom:1px solid var(--border); line-height:1.6;
+}
+.ra-gehrman-expandable .gehrman-hypothesis-item:last-child { border-bottom:none; }
+.ra-gehrman-expandable .gehrman-hypothesis-verification {
+  color:var(--text-muted); font-size:0.68rem; margin-top:3px;
+}
+.ra-gehrman-detail-btn {
+  margin-top:12px; padding:7px 20px; border:1px solid var(--accent); border-radius:var(--radius);
+  background:transparent; color:var(--accent); font-weight:600; font-size:0.72rem;
+  cursor:pointer; transition:all 0.15s; white-space:nowrap;
+}
+.ra-gehrman-detail-btn:hover { background:var(--accent); color:#fff; }
+/* 弹窗 */
+.ra-gehrman-modal-overlay {
+  position:fixed; top:0; left:0; width:100%; height:100%;
+  background:rgba(0,0,0,0.5); z-index:1000; display:flex;
+  align-items:center; justify-content:center;
+}
+.ra-gehrman-modal {
+  background:var(--bg-card-solid); border-radius:12px; width:90%; max-width:720px;
+  max-height:85vh; display:flex; flex-direction:column;
+  box-shadow:0 20px 60px rgba(0,0,0,0.3);
+  /* 弹窗内部强制不透明 */
+  --bg-card: var(--bg-card-solid);
+  --bg-surface: var(--bg-card-solid);
+  --bg-page: var(--bg-card-solid);
+}
+.ra-gehrman-modal-header {
+  display:flex; align-items:center; padding:16px 20px;
+  border-bottom:1px solid var(--border); flex-shrink:0;
+}
+.ra-gehrman-modal-header .modal-title {
+  font-size:0.9rem; font-weight:600; color:var(--text-heading); flex:1;
+}
+.ra-gehrman-modal-close {
+  width:28px; height:28px; border:none; background:transparent;
+  color:var(--text-muted); font-size:1.2rem; cursor:pointer;
+  border-radius:4px; display:flex; align-items:center; justify-content:center;
+}
+.ra-gehrman-modal-close:hover { background:var(--bg-page); color:var(--text-heading); }
+.ra-gehrman-modal-body {
+  padding:20px; overflow-y:auto; flex:1;
+}
+/* ── 综合模式双栏弹窗 ── */
+.composite-layout { display:flex; gap:0; height:100%; min-height:0; }
+.composite-left { flex:0 0 55%; overflow-y:auto; padding:20px 24px; border-right:1px solid var(--border); }
+.composite-right { flex:1; overflow-y:auto; padding:20px 24px; }
+.comp-drop-zone {
+  min-height:38px; border:2px dashed var(--border); border-radius:6px;
+  padding:6px 10px; transition:all 0.15s; display:flex; flex-wrap:wrap; gap:6px; align-items:center;
+}
+.comp-drop-zone.drag-over { border-color:var(--accent); background:var(--accent-dim); }
+.comp-drop-zone.has-chips { border-style:solid; border-color:color-mix(in srgb, var(--accent) 40%, transparent); }
+.comp-chip {
+  display:inline-flex; align-items:center; gap:4px; padding:4px 10px;
+  background:var(--accent-dim); border:1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border-radius:4px; font-size:0.74rem; color:var(--text-heading); cursor:default;
+}
+.comp-chip .chip-remove {
+  cursor:pointer; color:var(--text-muted); font-size:0.82rem; line-height:1;
+  margin-left:2px; border-radius:2px; padding:0 2px;
+}
+.comp-chip .chip-remove:hover { color:var(--loss); background:rgba(248,113,113,0.1); }
+.comp-placeholder { font-size:0.72rem; color:var(--text-muted); padding:4px 0; }
+/* 左侧可拖拽卡片 */
+.comp-draggable { cursor:grab; transition:opacity 0.15s; }
+.comp-draggable:hover { box-shadow:0 0 0 2px var(--accent-dim); }
+.comp-draggable.dragging { opacity:0.4; }
+/* 弹窗内复用的样式 */
+.ra-gehrman-finding {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:6px; padding:10px 12px; margin-bottom:6px;
+  font-size:0.78rem;
+}
+.ra-gehrman-finding .finding-type {
+  display:inline-block; padding:1px 6px; border-radius:3px;
+  font-size:0.65rem; font-weight:600; margin-right:6px;
+}
+.ra-gehrman-finding .finding-type.pattern { background:rgba(79,140,229,0.1); color:var(--accent); }
+.ra-gehrman-finding .finding-type.anomaly { background:rgba(251,191,36,0.1); color:var(--warning); }
+.ra-gehrman-finding .finding-type.concern { background:rgba(239,68,68,0.1); color:var(--chart-down); }
+.ra-gehrman-finding .finding-type.opportunity { background:rgba(16,185,129,0.1); color:var(--chart-up); }
+.ra-risk-badge {
+  display:inline-block; padding:3px 12px; border-radius:6px;
+  font-size:0.72rem; font-weight:700; letter-spacing:0.5px;
+}
+.ra-risk-badge.low { background:rgba(16,185,129,0.12); color:var(--chart-up); }
+.ra-risk-badge.medium { background:rgba(251,191,36,0.12); color:var(--warning); }
+.ra-risk-badge.high { background:rgba(239,68,68,0.12); color:var(--chart-down); }
+.ra-risk-badge.critical { background:rgba(239,68,68,0.25); color:var(--loss); }
+
+@media (max-width:900px) {
+  .ra-sidebar { width:140px; min-width:140px; }
+  .ra-main { padding:12px 14px; }
+  .ra-main.panel-open { margin-right:0; }
+  .ra-panel { width:min(640px, 85vw); right:calc(-1 * min(640px, 85vw)); z-index:200; box-shadow:-4px 0 20px rgba(0,0,0,0.15); }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ra-page">
+  <!-- 左侧：策略列表 + 指标库 -->
+  <div class="ra-sidebar">
+    <h3>策略列表</h3>
+    {% for s in strategies %}
+    <div class="ra-strat-item" data-id="{{ s.id }}" data-name="{{ s.name }}"
+         data-pair="{{ s.pair }}" data-tf="{{ s.timeframe }}"
+         data-type="{{ s.strategy_type }}" data-count="{{ s.decision_count }}"
+         onclick="selectStrategy({{ s.id }})">
+      {{ s.name }}
+      <div class="ra-strat-meta">{{ s.pair }} · {{ s.timeframe }}</div>
+    </div>
+    {% endfor %}
+
+    <!-- 指标库 -->
+    <div class="ra-divider"></div>
+    <h3>指标库</h3>
+    <div id="indicatorLibrary"></div>
+
+    <!-- 自定义公式 -->
+    <div class="ra-divider"></div>
+    <div class="fm-section-header">
+      <h3>自定义公式</h3>
+      <button class="fm-add-btn" onclick="openFormulaBuilder('create')">+ 新建</button>
+    </div>
+    <div id="formulaLibrary"><div class="fm-empty-tip">暂无公式</div></div>
+  </div>
+
+  <!-- 主内容 -->
+  <div class="ra-main" id="mainContent">
+    <div class="ra-empty" id="emptyState">
+      <div class="ra-empty-icon">&#x1F50D;</div>
+      <div class="ra-empty-text">选择左侧策略，开始回归分析</div>
+    </div>
+
+    <!-- 控制面板 -->
+    <div id="controlPanel" style="display:none;">
+      <div class="ra-control">
+        <div class="ra-ctrl-row1">
+          <span class="ra-control-title" id="ctrlTitle">--</span>
+          <span class="ra-control-info" id="ctrlInfo">--</span>
+          <button class="ra-run-btn" id="runBtn" onclick="runAnalysis()">开始分析</button>
+          <button class="ra-run-btn" id="abcdOverviewBtn" onclick="showAbcdOverview()" style="display:none;background:var(--bg-card);color:var(--text-heading);border:1px solid var(--border);font-size:0.72rem;" title="配置 ABCD 综合模式">ABCD 配置</button><span id="abcdConfigStatus" style="display:none;font-size:0.68rem;font-weight:500;margin-left:2px;"></span>
+        </div>
+        <!-- Block 4: 格尔曼深度分析 -->
+        <div class="ra-gehrman-card" id="gehrmanCard" style="display:none;">
+          <div class="ra-gehrman-header">
+            <span class="ra-gehrman-title">格尔曼深度分析</span>
+            <span class="ra-gehrman-subtitle">基于回归数据的策略诊断</span>
+            <span class="ra-gehrman-status" id="gehrmanStatus"></span>
+          </div>
+          <!-- 整体评估摘要（默认可见） -->
+          <div class="ra-gehrman-summary" id="gehrmanSummary"></div>
+          <!-- 展开/收起切换 -->
+          <div class="ra-gehrman-toggle" id="gehrmanToggle" style="display:none;" onclick="toggleGehrmanExpand()">▶ 展开</div>
+          <!-- 可展开区域：待验证假设 + 详细分析按钮 -->
+          <div class="ra-gehrman-expandable" id="gehrmanExpandable" style="display:none;"></div>
+        </div>
+        <!-- 格尔曼分析全文弹窗 -->
+        <div class="ra-gehrman-modal-overlay" id="gehrmanModalOverlay" style="display:none;" onclick="if(event.target===this)closeGehrmanModal()">
+          <div class="ra-gehrman-modal">
+            <div class="ra-gehrman-modal-header">
+              <span class="modal-title">格尔曼深度分析 — 完整报告</span>
+              <button class="ra-gehrman-modal-close" onclick="closeGehrmanModal()">&times;</button>
+            </div>
+            <div class="ra-gehrman-modal-body" id="gehrmanModalBody"></div>
+          </div>
+        </div>
+        <!-- ABCD 配置 + 综合模式弹窗 -->
+        <div class="ra-gehrman-modal-overlay" id="abcdOverviewOverlay" style="display:none;" onclick="if(event.target===this)closeAbcdOverview()">
+          <div class="ra-gehrman-modal" style="max-width:1200px;width:95%;max-height:88vh;">
+            <div class="ra-gehrman-modal-header">
+              <span class="modal-title" id="abcdOverviewTitle">ABCD 配置</span>
+              <button class="ra-gehrman-modal-close" onclick="closeAbcdOverview()">&times;</button>
+            </div>
+            <div class="composite-layout" style="flex:1;min-height:0;">
+              <div class="composite-left" id="abcdOverviewLeft">
+                <div style="text-align:center;color:var(--text-muted);padding:40px 0;">加载中...</div>
+              </div>
+              <div class="composite-right" id="abcdOverviewRight">
+                <div style="font-size:0.82rem;font-weight:600;color:var(--text-heading);margin-bottom:12px;">综合模式编辑器</div>
+                <div style="font-size:0.72rem;color:var(--text-muted);">从左侧拖拽 ABCD 条件到右侧对应槽位</div>
+                <div id="compositeEditor"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- 自定义公式构建器弹窗 -->
+        <div class="ra-gehrman-modal-overlay" id="fmModalOverlay" style="display:none;"
+             onclick="if(event.target===this)closeFormulaBuilder()">
+          <div class="ra-gehrman-modal fm-modal">
+            <div class="ra-gehrman-modal-header">
+              <span class="modal-title" id="fmModalTitle">新建公式</span>
+              <button class="ra-gehrman-modal-close" onclick="closeFormulaBuilder()">&times;</button>
+            </div>
+            <div class="ra-gehrman-modal-body">
+              <div class="fm-body">
+                <input type="hidden" id="fmEditId" value="">
+                <!-- 名称 + 颜色 -->
+                <div class="fm-head-row">
+                  <div class="fm-group">
+                    <span class="fm-label">公式名称</span>
+                    <input class="fm-input" type="text" id="fmName" placeholder="例如：弱势市场信号" maxlength="40">
+                  </div>
+                  <div class="fm-group-color">
+                    <span class="fm-label">颜色</span>
+                    <input type="color" class="fm-color-btn" id="fmColor" value="#6366f1">
+                  </div>
+                </div>
+                <!-- 逻辑运算符 -->
+                <div>
+                  <span class="fm-label">条件逻辑</span>
+                  <div class="fm-logic-bar">
+                    <button class="fm-logic-opt active" data-logic="and" onclick="setFmLogic('and')">且 AND</button>
+                    <button class="fm-logic-opt" data-logic="or" onclick="setFmLogic('or')">或 OR</button>
+                  </div>
+                </div>
+                <!-- 条件表格 -->
+                <div>
+                  <span class="fm-label">条件规则</span>
+                  <table class="fm-cond-table">
+                    <thead><tr>
+                      <th>指标</th><th>周期</th><th>运算</th><th>阈值</th><th></th>
+                    </tr></thead>
+                    <tbody id="fmCondBody"></tbody>
+                  </table>
+                  <button class="fm-add-row" onclick="addFmCondition()">+ 添加条件</button>
+                </div>
+                <!-- 表达式预览 -->
+                <div>
+                  <span class="fm-label">表达式预览</span>
+                  <div class="fm-preview-box" id="fmPreview">—</div>
+                </div>
+                <!-- 底栏 -->
+                <div class="fm-footer">
+                  <span class="fm-error-text" id="fmError"></span>
+                  <button class="fm-save" onclick="saveFormula()">保存公式</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- 分析组 Tab + 阈值 + 亏损模式 -->
+        <div id="groupTabsRow" style="display:none;">
+          <div class="ra-group-tabs" id="groupTabs"></div>
+          <div class="ra-group-tab-body">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <div class="ra-outcome-tags" id="outcomeTags"></div>
+              <div class="ra-ot-actions" id="otActions" style="display:none;">
+                <button class="ra-ot-btn" onclick="saveThresholds()" id="saveThBtn">保存</button>
+                <button class="ra-ot-btn" onclick="resetThresholds()">↺ 恢复初始</button>
+              </div>
+            </div>
+            <div id="dangerModeRow"></div>
+            <div class="ra-group-info" id="groupInfo"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div class="ra-loading" id="loadingState" style="display:none;">
+      <div class="spinner"></div>
+      <span>正在运行回归分析，请稍候...</span>
+    </div>
+
+    <!-- 结果区域 -->
+    <div id="resultArea" style="display:none;">
+      <!-- Block 2: 市场状态分析（双树 ABCD） -->
+      <div class="ra-ms-card" id="msCard" style="display:none;">
+        <div class="ra-card-title">市场状态分析 <span style="font-size:0.7rem;font-weight:400;color:var(--text-muted);">双树非对称分类 · ABCD 四档</span></div>
+        <div id="msContent"></div>
+      </div>
+
+      <!-- Block 1: 单指标相关性 -->
+      <!-- 热力图 -->
+      <div class="ra-heatmap-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <div class="ra-card-title" style="margin-bottom:0;">单指标相关性矩阵</div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button id="heatmapExpandBtn" class="ra-view-all-btn" style="display:none;" onclick="toggleHeatmapExpand()">
+              显示全部行 ▾
+            </button>
+            <button class="ra-view-all-btn" onclick="openPanel()">
+              查看全部分桶 <span id="bucketCountBadge"></span> ▸
+            </button>
+          </div>
+        </div>
+        <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:8px;line-height:1.5;">
+          <b>行</b> = 市场指标 · <b>列</b> = 时间框架 × 子策略 ·
+          <b>格子</b> = Spearman 相关系数（仅统计显著 p&lt;0.05）·
+          <span style="color:var(--text-heading)">实心</span> = 通过 FDR ·
+          <span style="color:var(--text-muted);font-style:italic">斜体</span> = 未通过 FDR ·
+          点击格子查看分桶详情
+        </div>
+        <div id="heatmapChart"></div>
+      </div>
+
+      <!-- 强相关指标（表格） -->
+      <div class="ra-corr-table-card" id="globalSummary" style="display:none;"></div>
+
+      <!-- 关键发现 -->
+      <div class="ra-insights-card" id="insightsCard" style="display:none;">
+        <div class="ra-card-title">关键发现</div>
+        <div id="insightsList"></div>
+      </div>
+
+      <!-- 可靠性诊断表 -->
+      <div class="ra-diag-card" id="diagCard" style="display:none;">
+        <div class="ra-diag-header" onclick="toggleDiagnosis()">
+          <div>
+            <span class="ra-card-title" style="margin-bottom:0;">指标可靠性诊断</span>
+            <span id="diagToggle" style="font-size:0.72rem;color:var(--text-muted);margin-left:6px;">▸ 展开</span>
+          </div>
+          <span class="ra-diag-summary" id="diagSummary"></span>
+        </div>
+        <div class="ra-diag-body" id="diagBody" style="display:none;"></div>
+      </div>
+
+      <!-- Block 3: 交叉验证 -->
+      <div class="ra-cv-card" id="cvCard" style="display:none;">
+        <div class="ra-card-title">交叉验证 <span style="font-size:0.7rem;font-weight:400;color:var(--text-muted);">Block 1 × Block 2</span></div>
+        <div class="ra-cv-summary" id="cvSummary"></div>
+        <div class="ra-cv-list" id="cvList"></div>
+      </div>
+
+      <!-- Block 4: 格尔曼深度分析（已移至控制面板区域） -->
+
+      <!-- 声明 -->
+      <div class="ra-disclaimer" id="raDisclaimer" style="display:none;">
+        本分析基于有限历史样本的统计相关性，仅供假设生成参考。统计显著性 ≠ 因果关系，请结合策略逻辑判断。
+      </div>
+    </div>
+  </div>
+
+  <!-- 右侧推挤面板（分桶分析） -->
+  <div class="ra-panel" id="bucketPanel">
+    <div class="ra-panel-header">
+      <span class="ra-panel-title" id="panelTitle">分桶分析</span>
+      <button class="ra-panel-close" onclick="closePanel()">&times;</button>
+    </div>
+    <div class="ra-panel-filter" id="panelFilter">
+      <label>周期</label>
+      <select id="filterTF" onchange="filterBuckets()"><option value="">全部</option></select>
+      <label>指标</label>
+      <select id="filterInd" onchange="filterBuckets()"><option value="">全部</option></select>
+      <span class="filter-count" id="filterCount"></span>
+    </div>
+    <div class="ra-panel-body" id="panelBody"></div>
+  </div>
+</div>
+
+<!-- 指标浮窗 -->
+<div class="ra-ind-popup" id="indPopup" style="display:none;"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ─── State ───
+let currentStrategyId = null;
+let currentAnalysisGroup = null;  // 当前选中的分析组
+let availableGroups = [];         // 可用分析组列表
+let analysisData = null;
+let heatmapInstance = null;
+let outcomeConfig = {};
+let defaultOutcomeConfig = {};   // 默认阈值
+let panelOpen = false;
+const analysisCache = {};         // { strategyId: { data, outcomeConfig, defaultOutcomeConfig } }
+
+// ════════════════════════════════════════
+// 指标库数据（28 个回归特征的详细介绍）
+// ════════════════════════════════════════
+const INDICATOR_LIBRARY = {
+  trend_momentum: {
+    name: '趋势 / 动量',
+    items: {
+      rsi_14: {
+        label: 'RSI(14)',
+        formula: 'RSI = 100 - 100 / (1 + RS)\nRS = 14日平均涨幅 / 14日平均跌幅',
+        pattern: '超买(>70)时价格可能回调，超卖(<30)时可能反弹。50 为多空分界线。',
+        meaning: '衡量价格上涨动量的强度。RSI 越高说明近期多头力量越强，但过高意味着短期涨幅透支，存在均值回归压力。'
+      },
+      adx_14: {
+        label: 'ADX(14)',
+        formula: 'ADX = 14日平滑(|+DI - -DI| / (+DI + -DI)) × 100',
+        pattern: 'ADX>25 趋势明确，ADX<20 震荡盘整。ADX 上升=趋势增强，下降=趋势减弱。',
+        meaning: '量化当前趋势的强度，不区分方向。高 ADX 环境适合趋势策略，低 ADX 适合均值回归。'
+      },
+      di_spread: {
+        label: 'DI差值',
+        formula: 'DI差值 = +DI(14) - -DI(14)',
+        pattern: '正值=多头优势，负值=空头优势。交叉点常为趋势反转信号。',
+        meaning: '直接量化多空力量对比。正值越大多头越强，负值越大空头越强。'
+      },
+      ema_trend_short: {
+        label: 'EMA短趋势%',
+        formula: '(EMA15 - EMA50) / Close × 100',
+        pattern: '正值=短期均线在长期上方(多头排列)，负值=空头排列。零轴交叉为信号。',
+        meaning: '衡量短周期与中周期均线的相对位置，反映短期动量方向。'
+      },
+      ema_trend_long: {
+        label: '价格vs EMA200%',
+        formula: '(Close - EMA200) / EMA200 × 100',
+        pattern: '正值=价格在200均线上方(牛市结构)，负值=熊市结构。偏离过大可能均值回归。',
+        meaning: '衡量价格相对长期趋势的偏离程度。大幅偏离常意味着趋势末期。'
+      },
+      price_vs_ema50_pct: {
+        label: '价格vs EMA50%',
+        formula: '(Close - EMA50) / EMA50 × 100',
+        pattern: '正值=中期偏多，负值=中期偏空。适合判断中期趋势位置。',
+        meaning: '价格与中期均线的百分比偏离，反映中期趋势中的位置。'
+      },
+      ema15_slope_pct: {
+        label: 'EMA15斜率%',
+        formula: 'EMA15 近 3 根 K 线变化率 × 100',
+        pattern: '斜率为正=短期趋势上行，为负=下行。斜率绝对值越大趋势越急。',
+        meaning: '量化短期均线的倾斜角度，反映短期价格变化速度。'
+      },
+      ema50_slope_pct: {
+        label: 'EMA50斜率%',
+        formula: 'EMA50 近 5 根 K 线变化率 × 100',
+        pattern: '斜率反转常领先价格反转。平缓斜率意味着趋势减速。',
+        meaning: '量化中期均线的变化速度，斜率方向变化常预示趋势拐点。'
+      },
+      rsi_roc: {
+        label: 'RSI变化率',
+        formula: 'RSI(14) 近 3 根 K 线变化量',
+        pattern: 'RSI 快速上升=动量爆发，快速下降=动量衰竭。',
+        meaning: '衡量 RSI 的加速度，反映动量变化的速度而非水平。'
+      },
+      adx_roc: {
+        label: 'ADX变化率',
+        formula: 'ADX(14) 近 3 根 K 线变化量',
+        pattern: 'ADX 上升=趋势在增强，下降=趋势在减弱。变化率为负时趋势策略风险增大。',
+        meaning: '趋势强度的变化速度。正值表示趋势在加速发展。'
+      },
+      macd_hist_norm: {
+        label: 'MACD柱(归一化)',
+        formula: 'MACD柱 / Close × 1000',
+        pattern: '柱从负转正=金叉确认，从正转负=死叉确认。柱缩短=动量减弱。',
+        meaning: '归一化后的 MACD 柱状图，消除了不同价格水平的影响，便于跨品种比较。'
+      },
+      macd_cross_dist: {
+        label: 'MACD金死叉距离',
+        formula: '距最近一次 DIF/DEA 交叉的 K 线根数\n正值=金叉后，负值=死叉后',
+        pattern: '交叉刚发生时（|值|小）信号最强，随距离增大信号衰减。',
+        meaning: '量化当前位置距上次 MACD 交叉的时间距离，反映信号的"新鲜度"。'
+      },
+      consecutive_candles: {
+        label: '连续阳/阴线数',
+        formula: '连续收阳 K 线计正数，连续收阴计负数',
+        pattern: '连续多根阳线后回调概率增加，连续阴线后反弹概率增加。',
+        meaning: '衡量短期价格的连续性方向，极端值常伴随均值回归机会。'
+      },
+      // body_ratio_pct: 已移除（噪声高，信息量低）
+    }
+  },
+  volatility_risk: {
+    name: '波动 / 风险',
+    items: {
+      atr_pct: {
+        label: 'ATR/价格%',
+        formula: 'ATR(14) / Close × 100',
+        pattern: 'ATR%升高=波动扩大(常见于趋势启动或恐慌)，降低=波动收缩(常见于盘整)。',
+        meaning: '归一化波动率，衡量价格相对于自身水平的波动幅度。高波动环境下盈亏幅度都会放大。'
+      },
+      atr_roc_pct: {
+        label: 'ATR变化率%',
+        formula: 'ATR(14) 近 5 根变化率 × 100',
+        pattern: 'ATR 急升=波动率爆发(可能是趋势启动)，急降=波动率收缩(可能是突破前夕)。',
+        meaning: '波动率的变化速度。波动率急升通常伴随大行情，急降可能预示即将突破。'
+      },
+      tr_ratio: {
+        label: '真实波幅比',
+        formula: 'TR(当根) / ATR(14)',
+        pattern: '比值>1.5=异常大波动K线，<0.5=极低波动K线。异常值常标志重要事件。',
+        meaning: '当前 K 线的波动幅度与近期平均的比值，用于检测异常波动。'
+      },
+      // boll_width_pct: 已移除（≈atr_pct 冗余）
+      boll_position: {
+        label: '布林位置(0-1)',
+        formula: '(Close - Lower) / (Upper - Lower)',
+        pattern: '>0.8=接近上轨(超买区)，<0.2=接近下轨(超卖区)。0.5=中轨附近。',
+        meaning: '价格在布林带中的相对位置，0-1 归一化，直观反映价格偏离程度。'
+      },
+      // boll_width_roc: 已移除（≈atr_roc_pct 冗余）
+      // channel_position: 已移除（≈boll_position 冗余）
+      // shadow_ratio: 已移除（噪声高，信息量低）
+    }
+  },
+  volume: {
+    name: '量能',
+    items: {
+      volume_ratio: {
+        label: '成交量比',
+        formula: 'Volume(当根) / SMA(Volume, 20)',
+        pattern: '放量(>1.5)突破更可信，缩量(<0.5)突破可能是假突破。',
+        meaning: '当前成交量与近期平均的比值。放量验证趋势强度，缩量暗示动能不足。'
+      },
+      // vol_roc: 已移除（≈volume_ratio 冗余）
+      vol_price_divergence: {
+        label: '量价背离',
+        formula: 'Rank(Price_Change) - Rank(Volume_Change)\n正值=价涨量缩，负值=价跌量增',
+        pattern: '价涨量缩=上涨动能不足，价跌量增=恐慌性抛售。量价同步为健康趋势。',
+        meaning: '量价关系的偏离程度。背离常预示趋势即将反转。'
+      },
+      obv_trend: {
+        label: 'OBV趋势',
+        formula: 'OBV_EMA(10) 近期方向\n正值=资金净流入，负值=资金净流出',
+        pattern: 'OBV 趋势与价格趋势一致=趋势健康，背离=趋势可能反转。',
+        meaning: '能量潮的趋势方向，综合反映资金流入流出的累积效应。'
+      }
+    }
+  },
+  cross_asset: {
+    name: '跨标的',
+    items: {
+      btc_return_pct: {
+        label: 'BTC同期涨跌%',
+        formula: 'BTC 同一根 K 线的涨跌幅 × 100',
+        pattern: 'BTC 大涨时山寨币通常跟涨但幅度不一，BTC 暴跌时山寨币跌幅通常更大。',
+        meaning: '加密市场的系统性风险指标。BTC 走势对其他币种有显著的领先/同步效应。'
+      },
+      btc_correlation: {
+        label: '与BTC相关性',
+        formula: '近 20 根 K 线的 Pearson 相关系数\nCorr(Asset_Return, BTC_Return)',
+        pattern: '相关性高(>0.7)=贝塔币(跟随BTC)，低(<0.3)=独立行情(Alpha 机会)。',
+        meaning: '衡量标的与 BTC 的联动程度。低相关性环境下策略的独立性更高。'
+      },
+      funding_rate: {
+        label: '资金费率',
+        formula: '永续合约每 8h 结算的资金费率\n正值=多头付费给空头，负值=空头付费给多头',
+        pattern: '极端正值(>0.1%)=市场过度看多(回调风险增加)，极端负值(<-0.05%)=市场过度看空(反弹概率增加)。',
+        meaning: '永续合约与现货价差的调节机制。极端 funding rate 是强预测因子，反映市场杠杆与情绪的极端状态。'
+      }
+    }
+  }
+};
+
+// ─── 渲染指标库侧边栏 ───
+function renderIndicatorLibrary() {
+  const container = document.getElementById('indicatorLibrary');
+  let html = '';
+  for (const [catKey, cat] of Object.entries(INDICATOR_LIBRARY)) {
+    html += `<div class="ra-ind-cat">${cat.name}</div>`;
+    for (const [key, ind] of Object.entries(cat.items)) {
+      html += `<div class="ra-ind-item" data-key="${key}"
+        onmouseenter="showIndPopup('${key}', event)"
+        onmouseleave="hideIndPopup()">${ind.label}</div>`;
+    }
+  }
+  container.innerHTML = html;
+}
+
+function getIndicatorInfo(key) {
+  for (const cat of Object.values(INDICATOR_LIBRARY)) {
+    if (cat.items[key]) return cat.items[key];
+  }
+  return null;
+}
+
+function showIndPopup(key, event) {
+  const ind = getIndicatorInfo(key);
+  if (!ind) return;
+  const popup = document.getElementById('indPopup');
+  popup.innerHTML = `
+    <h4>${ind.label}</h4>
+    <div class="ind-section">
+      <div class="ind-label">计算公式</div>
+      <div class="ind-formula">${ind.formula.replace(/\n/g, '<br>')}</div>
+    </div>
+    <div class="ind-section">
+      <div class="ind-label">K线形态 / 现象</div>
+      <div>${ind.pattern}</div>
+    </div>
+    <div class="ind-section">
+      <div class="ind-label">含义解读</div>
+      <div>${ind.meaning}</div>
+    </div>
+  `;
+  popup.style.display = 'block';
+  // 定位到鼠标右侧
+  const rect = event.target.getBoundingClientRect();
+  let left = rect.right + 8;
+  let top = rect.top;
+  // 防止溢出
+  if (left + 390 > window.innerWidth) left = rect.left - 390;
+  if (top + 420 > window.innerHeight) top = window.innerHeight - 430;
+  if (top < 56) top = 56;
+  popup.style.left = left + 'px';
+  popup.style.top = top + 'px';
+}
+
+function hideIndPopup() {
+  document.getElementById('indPopup').style.display = 'none';
+}
+
+// ─── 策略选择 ───
+function selectStrategy(id) {
+  document.querySelectorAll('.ra-strat-item').forEach(el => el.classList.remove('active'));
+  const el = document.querySelector(`.ra-strat-item[data-id="${id}"]`);
+  if (el) el.classList.add('active');
+
+  currentStrategyId = id;
+  currentAnalysisGroup = null;
+  availableGroups = [];
+  closePanel();
+
+  const name = el.dataset.name;
+  const pair = el.dataset.pair;
+  const tf = el.dataset.tf;
+  const type = el.dataset.type;
+  const count = el.dataset.count;
+
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('controlPanel').style.display = 'block';
+  document.getElementById('ctrlTitle').textContent = name;
+  document.getElementById('ctrlInfo').textContent =
+    `${pair} · ${tf} · ${type === 'mean_reversion' ? '均值回归' : type === 'trend_following' ? '趋势捕捉' : type} · ${count} 笔`;
+
+  // 缓存策略选择
+  localStorage.setItem('ra_last_strategy', String(id));
+
+  // 检查缓存：内存 → localStorage → 无缓存
+  const cache = analysisCache[id] || loadAnalysisFromStorage(id);
+  if (cache) {
+    if (!analysisCache[id]) analysisCache[id] = cache;  // 回填内存缓存
+    analysisData = cache.data;
+    // 恢复分析组状态
+    availableGroups = analysisData.analysis_groups || [];
+    currentAnalysisGroup = analysisData.selected_group || null;
+    outcomeConfig = JSON.parse(JSON.stringify(cache.outcomeConfig));
+    defaultOutcomeConfig = JSON.parse(JSON.stringify(cache.defaultOutcomeConfig));
+    document.getElementById('loadingState').style.display = 'none';
+    document.getElementById('resultArea').style.display = 'block';
+    document.getElementById('runBtn').disabled = false;
+    document.getElementById('runBtn').textContent = '重新分析';
+    document.getElementById('otActions').style.display = 'flex';
+    renderResults(analysisData);
+    checkAbcdOverviewAvailable(id);
+  } else {
+    // 无缓存 → 重置
+    analysisData = null;
+    outcomeConfig = {};
+    defaultOutcomeConfig = {};
+    document.getElementById('resultArea').style.display = 'none';
+    document.getElementById('loadingState').style.display = 'none';
+    document.getElementById('runBtn').disabled = false;
+    document.getElementById('runBtn').textContent = '开始分析';
+    document.getElementById('outcomeTags').innerHTML = '';
+    document.getElementById('otActions').style.display = 'none';
+    document.getElementById('groupTabsRow').style.display = 'none';
+    // 尝试加载 localStorage 中保存的阈值
+    loadSavedThresholds(id);
+    checkAbcdOverviewAvailable(id);
+  }
+}
+
+// ─── 渲染结果类型标签 ───
+function renderOutcomeTags(config) {
+  const container = document.getElementById('outcomeTags');
+  const ots = config.outcome_types;
+  if (Object.keys(outcomeConfig).length === 0) {
+    for (const [k, v] of Object.entries(ots)) {
+      outcomeConfig[k] = { enabled: true, threshold: v.threshold, label: v.label };
+    }
+    // 记录默认值（仅首次）
+    if (Object.keys(defaultOutcomeConfig).length === 0) {
+      defaultOutcomeConfig = JSON.parse(JSON.stringify(outcomeConfig));
+    }
+    // 检查 localStorage 中是否有已保存的阈值
+    const saved = loadSavedThresholds(currentStrategyId);
+    if (saved) {
+      for (const [k, v] of Object.entries(saved)) {
+        if (outcomeConfig[k]) {
+          outcomeConfig[k].threshold = v.threshold;
+          if (v.enabled !== undefined) outcomeConfig[k].enabled = v.enabled;
+        }
+      }
+    }
+  }
+  container.innerHTML = Object.entries(outcomeConfig).map(([k, v]) => {
+    const thAbs = Math.abs(v.threshold);
+    const unit = (k === 'streak_start' || k === 'winner_drought') ? '笔' : '%';
+    return `<div class="ra-ot-tag ${v.enabled ? 'active' : ''}" onclick="toggleOT('${k}')">
+      <span class="ot-check"></span>
+      <span>${v.label}</span>
+      <input class="ra-ot-input" type="number" step="0.1" value="${thAbs}"
+             onclick="event.stopPropagation()" onchange="updateOTThreshold('${k}', this.value)">
+      <span style="font-size:0.65rem;color:var(--text-muted)">${unit}</span>
+    </div>`;
+  }).join('');
+  // 显示保存/重置按钮
+  document.getElementById('otActions').style.display = 'flex';
+}
+
+function toggleOT(key) {
+  if (outcomeConfig[key]) {
+    outcomeConfig[key].enabled = !outcomeConfig[key].enabled;
+    renderOutcomeTags(analysisData.config);
+  }
+}
+
+function updateOTThreshold(key, val) {
+  if (outcomeConfig[key]) {
+    let num = parseFloat(val);
+    if (isNaN(num) || num <= 0) return;
+    if (key === 'big_loss' || key === 'high_mae') num = -num;
+    outcomeConfig[key].threshold = num;
+  }
+}
+
+// ─── 运行分析 ───
+async function runAnalysis() {
+  if (!currentStrategyId) return;
+
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  btn.textContent = '分析中...';
+  closePanel();
+
+  document.getElementById('resultArea').style.display = 'none';
+  document.getElementById('loadingState').style.display = 'flex';
+
+  const body = {};
+  if (Object.keys(outcomeConfig).length > 0) {
+    body.outcome_overrides = {};
+    for (const [k, v] of Object.entries(outcomeConfig)) {
+      body.outcome_overrides[k] = { enabled: v.enabled, threshold: v.threshold };
+    }
+  }
+  // 传递分析组
+  if (currentAnalysisGroup) {
+    body.analysis_group = currentAnalysisGroup;
+  }
+
+  try {
+    const resp = await fetch(`/api/regression/run/${currentStrategyId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const json = await resp.json();
+
+    if (!json.success) {
+      alert('分析失败: ' + (json.error || '未知错误'));
+      return;
+    }
+
+    analysisData = json.data;
+    // 更新分析组状态
+    availableGroups = analysisData.analysis_groups || [];
+    if (analysisData.selected_group) {
+      currentAnalysisGroup = analysisData.selected_group;
+    }
+    // 写入内存缓存
+    analysisCache[currentStrategyId] = {
+      data: analysisData,
+      outcomeConfig: JSON.parse(JSON.stringify(outcomeConfig)),
+      defaultOutcomeConfig: JSON.parse(JSON.stringify(defaultOutcomeConfig)),
+    };
+    // 写入 localStorage 持久化（切换页面后可恢复）
+    saveAnalysisToStorage(currentStrategyId);
+    renderResults(analysisData);
+    // 分析完成 → 后端已持久化 ABCD，刷新总览按钮
+    checkAbcdOverviewAvailable(currentStrategyId);
+  } catch (e) {
+    alert('请求失败: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '重新分析';
+    document.getElementById('loadingState').style.display = 'none';
+  }
+}
+
+// ─── 渲染结果 ───
+function renderResults(data) {
+  document.getElementById('resultArea').style.display = 'block';
+  // 清空按需分桶缓存
+  for (const k in _onDemandBuckets) delete _onDemandBuckets[k];
+  // 渲染分析组 Tab
+  renderGroupTabs();
+  renderOutcomeTags(data.config);
+  // Block 2: 市场状态分析（双树 ABCD）
+  renderMarketState(data.market_state || {});
+  // Block 1: 单指标相关性
+  renderHeatmap(data.correlation, data.feature_meta, data.config);
+  renderGlobalSummary(data.insights, data.correlation);
+  renderInsights(data.insights);
+  renderReliabilityDiagnosis(data.reliability_diagnosis || [], data.correlation);
+  // 预渲染面板内容
+  renderPanelBuckets(data.bucket_analyses);
+  document.getElementById('bucketCountBadge').textContent = `(${data.bucket_analyses.length})`;
+  // Block 3: 交叉验证
+  renderCrossValidation(data.cross_validation || {});
+  // Block 4: 格尔曼分析（自动加载已有离线分析）
+  document.getElementById('gehrmanCard').style.display = 'block';
+  resetGehrmanDisplay();
+  loadGehrmanAnalysis();
+  document.getElementById('raDisclaimer').style.display = 'block';
+}
+
+// ─── 分析组 Tab ───
+function renderGroupTabs() {
+  const row = document.getElementById('groupTabsRow');
+  const tabs = document.getElementById('groupTabs');
+  const info = document.getElementById('groupInfo');
+
+  // 始终显示 tab 区域（阈值在里面），仅多组时显示 tab 按钮
+  row.style.display = 'block';
+
+  if (availableGroups && availableGroups.length > 0) {
+    tabs.style.display = 'flex';
+    const counts = analysisData?.group_decision_counts || {};
+    tabs.innerHTML = availableGroups.map(g => {
+      const active = g === currentAnalysisGroup ? 'active' : '';
+      const cnt = counts[g] != null ? `(${counts[g]})` : '';
+      return `<div class="ra-group-tab ${active}" onclick="switchAnalysisGroup('${g}')">${g}${cnt}</div>`;
+    }).join('');
+  } else {
+    tabs.style.display = 'none';
+    tabs.innerHTML = '';
+  }
+
+  info.textContent = '';
+}
+
+async function switchAnalysisGroup(group) {
+  if (group === currentAnalysisGroup) return;
+  currentAnalysisGroup = group;
+  // 切组时重置阈值配置（让组级阈值重新计算）
+  outcomeConfig = {};
+  defaultOutcomeConfig = {};
+  // 重新运行分析
+  await runAnalysis();
+}
+
+// ── 热力图状态 ──
+let heatmapExpanded = false;  // 是否展开全部行列（含无数据行列）
+let heatmapRenderCache = null; // 缓存渲染参数，切换时复用
+
+function toggleHeatmapExpand() {
+  heatmapExpanded = !heatmapExpanded;
+  const btn = document.getElementById('heatmapExpandBtn');
+  btn.textContent = heatmapExpanded ? '仅显示有数据 ▴' : '显示全部 ▾';
+  if (heatmapRenderCache) {
+    renderHeatmap(heatmapRenderCache.correlation, heatmapRenderCache.featureMeta, heatmapRenderCache.config);
+  }
+}
+
+// ── 热力图 ──
+function renderHeatmap(correlation, featureMeta, config) {
+  const container = document.getElementById('heatmapChart');
+  if (heatmapInstance) heatmapInstance.dispose();
+  heatmapInstance = echarts.init(container);
+
+  const matrix = correlation.matrix;
+  if (!matrix || Object.keys(matrix).length === 0) {
+    heatmapInstance.setOption({
+      title: { text: '暂无数据', left: 'center', top: 'center',
+               textStyle: { fontSize: 14, color: '#999' } }
+    });
+    return;
+  }
+
+  // 缓存参数，供 toggle 时复用
+  heatmapRenderCache = { correlation, featureMeta, config };
+
+  // ── 构建完整的 feature/x 列表 ──
+  const categoryOrder = ['trend_momentum', 'volatility_risk', 'volume', 'cross_asset'];
+  const allFeatureKeys = [];
+  const allFeatureLabels = [];
+  for (const cat of categoryOrder) {
+    for (const [key, meta] of Object.entries(featureMeta)) {
+      if (meta.category === cat) {
+        allFeatureKeys.push(key);
+        allFeatureLabels.push(meta.label);
+      }
+    }
+  }
+
+  const allXLabels = [];
+  const allXKeys = [];
+  for (const sub of config.sub_strategies) {
+    for (const tf of config.timeframes) {
+      allXLabels.push(config.sub_strategies.length > 1 ? `${sub}·${tf}` : tf);
+      allXKeys.push(`${tf}|${sub}`);
+    }
+  }
+
+  // ── 检测哪些 feature 行 / x 列有数据 ──
+  const featureHasData = new Set();
+  const xHasData = new Set();
+  for (let fi = 0; fi < allFeatureKeys.length; fi++) {
+    for (let xi = 0; xi < allXKeys.length; xi++) {
+      const key = `${allFeatureKeys[fi]}|${allXKeys[xi]}`;
+      if (matrix[key] && matrix[key].corr !== null && matrix[key].corr !== undefined) {
+        featureHasData.add(fi);
+        xHasData.add(xi);
+      }
+    }
+  }
+
+  // ── 根据展开状态过滤行和列 ──
+  const featureKeys = [];
+  const featureLabels = [];
+  const emptyRowCount = allFeatureKeys.length - featureHasData.size;
+  for (let fi = 0; fi < allFeatureKeys.length; fi++) {
+    if (heatmapExpanded || featureHasData.has(fi)) {
+      featureKeys.push(allFeatureKeys[fi]);
+      featureLabels.push(allFeatureLabels[fi]);
+    }
+  }
+
+  const xKeys = [];
+  const xLabels = [];
+  const emptyColCount = allXKeys.length - xHasData.size;
+  for (let xi = 0; xi < allXKeys.length; xi++) {
+    if (heatmapExpanded || xHasData.has(xi)) {
+      xKeys.push(allXKeys[xi]);
+      xLabels.push(allXLabels[xi]);
+    }
+  }
+
+  // ── 展开按钮可见性 ──
+  const expandBtn = document.getElementById('heatmapExpandBtn');
+  const totalEmpty = emptyRowCount + emptyColCount;
+  if (totalEmpty > 0) {
+    expandBtn.style.display = '';
+    const parts = [];
+    if (emptyRowCount > 0) parts.push(`${emptyRowCount} 行`);
+    if (emptyColCount > 0) parts.push(`${emptyColCount} 列`);
+    expandBtn.textContent = heatmapExpanded
+      ? '仅显示有数据 ▴'
+      : `显示全部（${parts.join(' + ')}无数据）▾`;
+  } else {
+    expandBtn.style.display = 'none';
+  }
+
+  const data = [];
+  let maxCorr = 0;
+  for (let xi = 0; xi < xKeys.length; xi++) {
+    for (let yi = 0; yi < featureKeys.length; yi++) {
+      const key = `${featureKeys[yi]}|${xKeys[xi]}`;
+      const cell = matrix[key];
+      if (cell) {
+        data.push([xi, yi, cell.corr, cell.p_value, cell.n, cell.significant, !!cell.fdr_passed]);
+        maxCorr = Math.max(maxCorr, Math.abs(cell.corr));
+      }
+    }
+  }
+
+  const chartHeight = Math.max(520, featureLabels.length * 22 + 180);
+  container.style.height = chartHeight + 'px';
+  container.style.width = '100%';
+
+  const option = {
+    tooltip: {
+      formatter: function(p) {
+        const [xi, yi, corr, pval, n, sig, fdr] = p.data;
+        let html = `<b>${featureLabels[yi]}</b> · ${xLabels[xi]}<br>`
+          + `相关系数: <b>${corr.toFixed(3)}</b><br>`
+          + `p-value: ${pval.toFixed(4)}<br>`
+          + `样本量: ${n}<br>`;
+        if (sig) {
+          html += '<span style="color:var(--chart-down)">★ 显著</span>';
+          html += fdr
+            ? ' · <span style="color:var(--chart-up)">FDR ✓</span>'
+            : ' · <span style="color:var(--warning)">FDR ✗</span>';
+        } else {
+          html += '<span style="color:var(--text-muted)">不显著</span>';
+        }
+        return html;
+      }
+    },
+    grid: { left: 130, right: 15, top: 60, bottom: 50 },
+    xAxis: {
+      type: 'category', data: xLabels, position: 'top',
+      axisLabel: { fontSize: 10, interval: 0, color: GreyfogChart.getTheme().axisColor,
+        rotate: xLabels.length > 6 ? 35 : 0 },
+      splitArea: { show: true }
+    },
+    yAxis: {
+      type: 'category', data: featureLabels, inverse: true,
+      axisLabel: { fontSize: 10, color: GreyfogChart.getTheme().axisColor,
+        formatter: function(v) { return v.length > 14 ? v.slice(0, 13) + '…' : v; } },
+      splitArea: { show: true }
+    },
+    visualMap: {
+      min: -Math.max(maxCorr, 0.3), max: Math.max(maxCorr, 0.3),
+      calculable: false, orient: 'horizontal',
+      left: 'center', bottom: 5,
+      text: ['正相关（指标↑→收益↑）', '负相关（指标↑→收益↓）'],
+      inRange: { color: [GreyfogChart.getTheme().accent, '#93c5fd', GreyfogChart.getTheme().isDark ? '#3a3f4a' : '#e5e7eb', GreyfogChart.getTheme().warning, GreyfogChart.getTheme().down] },
+      textStyle: { color: GreyfogChart.getTheme().axisColor, fontSize: 11 },
+      itemWidth: 20, itemHeight: 140,
+    },
+    series: [{
+      type: 'heatmap',
+      data: data.map(d => [d[0], d[1], d[2]]),
+      label: {
+        show: true,
+        formatter: function(p) {
+          const key = `${featureKeys[p.data[1]]}|${xKeys[p.data[0]]}`;
+          const cell = matrix[key];
+          if (cell && cell.significant) {
+            const val = p.data[2].toFixed(2);
+            return cell.fdr_passed ? val : `{dim|${val}}`;
+          }
+          return '';
+        },
+        fontSize: 9,
+        rich: {
+          dim: { fontSize: 9, color: GreyfogChart.getTheme().textColor, fontStyle: 'italic' }
+        },
+      },
+      emphasis: { itemStyle: { shadowBlur: 6, shadowColor: 'rgba(0,0,0,0.2)' } },
+      itemStyle: { borderWidth: 1, borderColor: GreyfogChart.getTheme().isDark ? '#1b2028' : '#fff' },
+    }],
+  };
+
+  heatmapInstance.setOption(option);
+  heatmapInstance._ra = { featureKeys, xKeys, xLabels, featureLabels };
+
+  // 点击格子 → 右侧面板打开并定位到对应分桶
+  // 防重：ECharts click 和 DOM click 会同时触发，用时间戳去重
+  let _lastBucketClick = 0;
+  function _handleCellClick(featKey, tf, sub) {
+    const now = Date.now();
+    if (now - _lastBucketClick < 300) return;  // 300ms 内去重
+    _lastBucketClick = now;
+    openPanelToBucket(featKey, tf, sub);
+  }
+
+  heatmapInstance.on('click', function(params) {
+    if (params.data) {
+      const [xi, yi] = params.data;
+      const featKey = featureKeys[yi];
+      const [tf, sub] = xKeys[xi].split('|');
+      _handleCellClick(featKey, tf, sub);
+    }
+  });
+
+  // DOM 级别 click 兜底（ECharts heatmap 内部 click 不可靠）
+  if (container._raClickHandler) {
+    container.removeEventListener('click', container._raClickHandler);
+  }
+  container._raClickHandler = function(e) {
+    if (!heatmapInstance) return;
+    const rect = container.getBoundingClientRect();
+    const coord = heatmapInstance.convertFromPixel({seriesIndex: 0},
+      [e.clientX - rect.left, e.clientY - rect.top]);
+    if (!coord) return;
+    const xi = Math.round(coord[0]);
+    const yi = Math.round(coord[1]);
+    if (xi < 0 || xi >= xKeys.length || yi < 0 || yi >= featureKeys.length) return;
+    const featKey = featureKeys[yi];
+    const [tf, sub] = xKeys[xi].split('|');
+    _handleCellClick(featKey, tf, sub);
+  };
+  container.addEventListener('click', container._raClickHandler);
+
+  window.addEventListener('resize', () => heatmapInstance && heatmapInstance.resize());
+}
+
+// ── 按需分桶缓存 ──
+const _onDemandBuckets = {};
+
+// ── 右侧面板：打开并定位到特定分桶 ──
+function openPanelToBucket(feature, tf, sub) {
+  if (!analysisData) return;
+  openPanel();
+  setTimeout(() => {
+    const bucketId = `bucket-${feature}-${tf}-${sub}`;
+    const el = document.getElementById(bucketId);
+    if (el) {
+      document.querySelectorAll('.ra-bucket-card.highlighted').forEach(c => c.classList.remove('highlighted'));
+      el.classList.add('highlighted');
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      _loadBucketOnDemand(feature, tf, sub, bucketId);
+    }
+  }, 80);
+}
+
+async function _loadBucketOnDemand(feature, tf, sub, bucketId) {
+  const panelBody = document.getElementById('panelBody');
+  const existing = document.getElementById('panelTip');
+  if (existing) existing.remove();
+
+  if (_onDemandBuckets[bucketId]) {
+    _insertOnDemandCard(_onDemandBuckets[bucketId], bucketId);
+    return;
+  }
+
+  // 显示 loading 提示
+  const featureMeta = analysisData?.feature_meta || {};
+  const label = featureMeta[feature]?.label || feature;
+  _showPanelTip(panelBody, label + '(' + tf + ') 加载中…', 'info');
+
+  try {
+    const resp = await fetch('/api/regression/bucket-on-demand/' + currentStrategyId, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ feature: feature, timeframe: tf, sub_strategy: sub }),
+    });
+
+    let json;
+    try { json = await resp.json(); } catch(_) {
+      _showPanelTip(panelBody, '请先点击「加载回归数据」后再查看分桶', 'warn');
+      return;
+    }
+
+    if (!json.success) {
+      _showPanelTip(panelBody, json.error || '分桶分析失败', 'warn');
+      return;
+    }
+
+    _onDemandBuckets[bucketId] = json.data;
+    const tipEl = document.getElementById('panelTip');
+    if (tipEl) tipEl.remove();
+    _insertOnDemandCard(json.data, bucketId);
+  } catch(e) {
+    _showPanelTip(panelBody, '请求失败: ' + e.message, 'warn');
+  }
+}
+
+function _showPanelTip(container, text, type) {
+  const old = document.getElementById('panelTip');
+  if (old) old.remove();
+  const tip = document.createElement('div');
+  tip.id = 'panelTip';
+  const bg = type === 'warn' ? 'rgba(245,158,11,0.12)' : 'rgba(59,130,246,0.08)';
+  tip.style.cssText = 'padding:14px 16px;margin-bottom:10px;background:' + bg + ';border-radius:8px;font-size:0.82rem;color:var(--text-body);';
+  tip.textContent = text;
+  container.insertBefore(tip, container.firstChild);
+  tip.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function _insertOnDemandCard(ba, bucketId) {
+  const body = document.getElementById('panelBody');
+  let card = document.getElementById(bucketId);
+  if (!card) {
+    card = document.createElement('div');
+    card.className = 'ra-bucket-card';
+    card.id = bucketId;
+    card.setAttribute('data-tf', ba.timeframe);
+    card.setAttribute('data-feature', ba.feature);
+    card.innerHTML = buildBucketHTML(ba, []);
+    body.insertBefore(card, body.firstChild);
+  }
+  document.querySelectorAll('.ra-bucket-card.highlighted').forEach(c => c.classList.remove('highlighted'));
+  card.classList.add('highlighted');
+  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ── 面板渲染 ──
+function renderPanelBuckets(bucketAnalyses) {
+  const container = document.getElementById('panelBody');
+  if (!bucketAnalyses || bucketAnalyses.length === 0) {
+    container.innerHTML = '<div style="color:var(--text-muted);padding:20px;text-align:center;">无分桶分析</div>';
+    return;
+  }
+
+  // 构建筛选选项
+  buildPanelFilters(bucketAnalyses);
+
+  container.innerHTML = bucketAnalyses.map(ba => {
+    const bucketInsights = (analysisData.insights || []).filter(
+      ins => ins.type === 'bucket_anomaly' && ins.feature === ba.feature
+        && ins.timeframe === ba.timeframe && ins.sub_strategy === ba.sub_strategy
+    );
+    const bucketId = `bucket-${ba.feature}-${ba.timeframe}-${ba.sub_strategy}`;
+    return `<div class="ra-bucket-card" id="${bucketId}" data-tf="${ba.timeframe}" data-feature="${ba.feature}">${buildBucketHTML(ba, bucketInsights)}</div>`;
+  }).join('');
+
+  updateFilterCount();
+}
+
+// ── 构建面板筛选选项 ──
+function buildPanelFilters(bucketAnalyses) {
+  const tfs = [...new Set(bucketAnalyses.map(b => b.timeframe))];
+  const features = [...new Set(bucketAnalyses.map(b => b.feature))];
+  const featureMeta = analysisData?.feature_meta || {};
+
+  const tfSelect = document.getElementById('filterTF');
+  tfSelect.innerHTML = '<option value="">全部周期</option>' +
+    tfs.map(tf => `<option value="${tf}">${tf}</option>`).join('');
+
+  const indSelect = document.getElementById('filterInd');
+  indSelect.innerHTML = '<option value="">全部指标</option>' +
+    features.map(f => {
+      const label = featureMeta[f]?.label || f;
+      return `<option value="${f}">${label}</option>`;
+    }).join('');
+}
+
+// ── 筛选分桶卡片 ──
+function filterBuckets() {
+  const tf = document.getElementById('filterTF').value;
+  const ind = document.getElementById('filterInd').value;
+  const cards = document.querySelectorAll('#panelBody .ra-bucket-card');
+
+  cards.forEach(card => {
+    const matchTF = !tf || card.dataset.tf === tf;
+    const matchInd = !ind || card.dataset.feature === ind;
+    card.style.display = (matchTF && matchInd) ? '' : 'none';
+  });
+
+  updateFilterCount();
+}
+
+function updateFilterCount() {
+  const cards = document.querySelectorAll('#panelBody .ra-bucket-card');
+  const visible = [...cards].filter(c => c.style.display !== 'none').length;
+  document.getElementById('filterCount').textContent = `${visible}/${cards.length}`;
+}
+
+// ── 全局强相关摘要（表格形式） ──
+function renderGlobalSummary(insights, correlation) {
+  const container = document.getElementById('globalSummary');
+  const corrInsights = (insights || []).filter(i => i.type === 'correlation');
+
+  if (corrInsights.length === 0) {
+    container.style.display = 'none';
+    return;
+  }
+  container.style.display = 'block';
+
+  // 从 insights 中提取结构化数据
+  const matrix = correlation?.matrix || {};
+  let rows = corrInsights.slice(0, 15).map(ins => {
+    const key = `${ins.feature}|${ins.timeframe}|${ins.sub_strategy}`;
+    const cell = matrix[key] || {};
+    const r = ins.corr || 0;
+    const n = ins.n || 0;
+    const dirClass = r > 0 ? 'positive' : 'negative';
+    const barClass = r > 0 ? 'corr-pos' : 'corr-neg';
+    const barWidth = Math.min(Math.abs(r) / 0.6 * 100, 100);
+    const featureLabel = ins.feature_label || ins.feature;
+    const fdrBadge = cell.fdr_passed
+      ? '<span class="fdr-badge pass">FDR ✓</span>'
+      : '<span class="fdr-badge fail">FDR ✗</span>';
+    const badge = ins.dna_match === 'consistent'
+      ? '<span class="ra-insight-badge consistent">DNA一致</span>'
+      : ins.dna_match === 'new_finding'
+        ? '<span class="ra-insight-badge new_finding">新发现</span>'
+        : '';
+
+    return `<tr>
+      <td>${badge}</td>
+      <td style="font-weight:500;">${featureLabel}</td>
+      <td>${ins.timeframe}</td>
+      <td>${ins.sub_strategy}</td>
+      <td><span class="corr-val ${dirClass}">${r > 0 ? '+' : ''}${r.toFixed(3)}</span></td>
+      <td style="width:80px"><span class="corr-bar ${barClass}" style="width:${barWidth}%"></span></td>
+      <td style="text-align:center">${fdrBadge}</td>
+      <td style="text-align:right;color:var(--text-muted)">${n}</td>
+    </tr>`;
+  }).join('');
+
+  // FDR 统计摘要
+  const totalTests = correlation.total_tests || 0;
+  const rawSig = correlation.raw_significant_count || 0;
+  const fdrPass = correlation.fdr_pass_count || 0;
+  const fdrNote = totalTests > 0
+    ? `<span style="font-size:0.7rem;color:var(--text-muted);margin-left:12px;">`
+      + `${totalTests} 次检验 · ${rawSig} 个显著(p&lt;0.05) · ${fdrPass} 个通过 FDR`
+      + `</span>`
+    : '';
+
+  container.innerHTML = `
+    <div style="display:flex;align-items:baseline;margin-bottom:8px;">
+      <div class="ra-card-title" style="margin-bottom:0;">强相关指标</div>
+      ${fdrNote}
+    </div>
+    <table class="ra-corr-table">
+      <thead><tr>
+        <th style="width:50px"></th>
+        <th>指标</th>
+        <th>周期</th>
+        <th>子策略</th>
+        <th>相关系数</th>
+        <th style="width:80px">强度</th>
+        <th style="text-align:center">FDR</th>
+        <th style="text-align:right">样本</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+// ── 关键发现（仅 bucket_anomaly 类型，表格形式） ──
+function renderInsights(insights) {
+  const card = document.getElementById('insightsCard');
+  const list = document.getElementById('insightsList');
+
+  const bucketInsights = (insights || []).filter(i => i.type === 'bucket_anomaly');
+  if (bucketInsights.length === 0) {
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = 'block';
+
+  const featureMeta = analysisData?.feature_meta || {};
+  const rows = bucketInsights.slice(0, 20).map(ins => {
+    const sev = ins.severity || 'medium';
+    const matchBadge = ins.dna_match === 'consistent'
+      ? '<span class="ra-insight-badge consistent">DNA一致</span>'
+      : ins.dna_match === 'new_finding'
+        ? '<span class="ra-insight-badge new_finding">新发现</span>'
+        : '';
+    const featureLabel = ins.feature_label || featureMeta[ins.feature]?.label || ins.feature;
+    const devText = ins.deviation ? ins.deviation.toFixed(1) + '×' : '-';
+    const devClass = sev;
+    const otLabel = ins.ot_label || ins.outcome_type || '';
+    const rate = ins.rate != null ? ins.rate + '%' : '-';
+    const blRate = ins.baseline_rate != null ? ins.baseline_rate + '%' : '-';
+    const sig = classifyInsightSignal(ins);
+    const sigBadge = sig.label ? `<span class="signal-tag ${sig.cls}">${sig.label}</span>` : '';
+
+    const scope = [ins.sub_strategy, ins.timeframe].filter(Boolean).join('·');
+    return `<tr>
+      <td>${matchBadge}</td>
+      <td style="text-align:center">${sigBadge}</td>
+      <td style="font-weight:500;">${featureLabel}</td>
+      <td style="color:var(--text-muted);font-size:0.7rem">${scope}</td>
+      <td>${ins.bucket_label || ''}</td>
+      <td>${otLabel}</td>
+      <td style="text-align:right">${rate}</td>
+      <td style="text-align:right;color:var(--text-muted)">${blRate}</td>
+      <td style="text-align:center"><span class="dev-badge ${devClass}">${devText}</span></td>
+    </tr>`;
+  }).join('');
+
+  list.innerHTML = `
+    <table class="ra-insight-table">
+      <thead><tr>
+        <th style="width:44px"></th>
+        <th style="text-align:center;width:36px">信号</th>
+        <th>指标</th>
+        <th>范围</th>
+        <th>区间</th>
+        <th>结果类型</th>
+        <th style="text-align:right">发生率</th>
+        <th style="text-align:right">基线</th>
+        <th style="text-align:center">偏离</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+// ── 可靠性诊断表 ──
+function renderReliabilityDiagnosis(diagnosis, correlation) {
+  const card = document.getElementById('diagCard');
+  if (!diagnosis || diagnosis.length === 0) {
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = 'block';
+
+  // 统计摘要
+  const counts = { reliable: 0, warning: 0, unreliable: 0 };
+  diagnosis.forEach(d => counts[d.level] = (counts[d.level] || 0) + 1);
+  document.getElementById('diagSummary').innerHTML =
+    `<span style="color:var(--chart-up)">${counts.reliable} 可靠</span> · ` +
+    `<span style="color:var(--warning)">${counts.warning} 存疑</span> · ` +
+    `<span style="color:var(--chart-down)">${counts.unreliable} 不可靠</span>`;
+
+  // 表格
+  const rows = diagnosis.map(d => {
+    const levelIcon = `<span class="diag-level ${d.level}"></span>`;
+    const levelLabel = d.level === 'reliable' ? '✅' : d.level === 'warning' ? '⚠️' : '❌';
+    const fdrBadge = d.fdr_passed
+      ? '<span class="fdr-badge pass">通过</span>'
+      : '<span class="fdr-badge fail">未通过</span>';
+    const issueHtml = d.issues.length > 0
+      ? `<div class="diag-issues">${d.issues.join('<br>')}</div>`
+      : '<span style="color:var(--chart-up)">—</span>';
+    const wfHtml = d.wf_status
+      ? (d.wf_status.is_reliable
+          ? `<span style="color:var(--chart-up)">✅ ${d.wf_status.tree === 'danger' ? '避险树' : '机会树'}</span>`
+          : `<span style="color:var(--warning)">⚠️ ${d.wf_status.tree === 'danger' ? '避险树' : '机会树'} (差距${d.wf_status.overfit_gap}%)</span>`)
+      : '<span style="color:var(--text-muted)">—</span>';
+
+    return `<tr>
+      <td>${levelIcon}${levelLabel}</td>
+      <td style="font-weight:500;">${d.feature_label}<span style="color:var(--text-muted);font-size:0.68rem;margin-left:4px;">(${d.timeframe})</span></td>
+      <td><span class="corr-val">${d.corr.toFixed(3)}</span></td>
+      <td style="text-align:center">${fdrBadge}</td>
+      <td style="text-align:right">${d.n}</td>
+      <td>${wfHtml}</td>
+      <td>${issueHtml}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('diagBody').innerHTML = `
+    <table class="ra-diag-table">
+      <thead><tr>
+        <th style="width:40px">可靠性</th>
+        <th>指标(周期)</th>
+        <th>|相关|</th>
+        <th style="text-align:center">FDR</th>
+        <th style="text-align:right">样本</th>
+        <th>Walk-Forward</th>
+        <th>不可靠原因</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+function toggleDiagnosis() {
+  const body = document.getElementById('diagBody');
+  const toggle = document.getElementById('diagToggle');
+  if (body.style.display === 'none') {
+    body.style.display = 'block';
+    toggle.textContent = '▾ 收起';
+  } else {
+    body.style.display = 'none';
+    toggle.textContent = '▸ 展开';
+  }
+}
+
+// ── 信号分类逻辑 ──
+// 坏结果↑ = 变差（减仓），好结果↑ = 变好（加仓）
+const BAD_OUTCOMES = new Set(['big_loss', 'high_mae', 'streak_start', 'winner_drought']);
+const GOOD_OUTCOMES = new Set(['big_winner']);
+const SIGNAL_DEV_THRESHOLD = 1.5;  // 偏离 ≥1.5× 才算有信号
+
+function classifyBucketSignal(bucket, otKeys) {
+  let worse = 0, better = 0;
+  for (const otk of otKeys) {
+    const dev = bucket[otk + '_deviation'];
+    if (dev == null) continue;
+    const isBad = BAD_OUTCOMES.has(otk);
+    const isGood = GOOD_OUTCOMES.has(otk);
+    if (dev >= SIGNAL_DEV_THRESHOLD) {
+      // 偏离率高 → 该结果发生得更多
+      if (isBad) worse++;
+      if (isGood) better++;
+    } else if (dev <= 0.5) {
+      // 偏离率低 → 该结果发生得更少
+      if (isBad) better++;   // 坏事变少 = 好
+      if (isGood) worse++;   // 好事变少 = 坏
+    }
+  }
+  if (worse > 0 && better === 0) return { type: 'reduce', label: '减仓', cls: 'reduce' };
+  if (better > 0 && worse === 0) return { type: 'add', label: '加仓', cls: 'add' };
+  if (worse > 0 && better > 0) return { type: 'amplify', label: '放大', cls: 'amplify' };
+  return { type: 'neutral', label: '', cls: '' };
+}
+
+// 单条 insight 的信号分类
+function classifyInsightSignal(ins) {
+  const ot = ins.outcome_type;
+  if (!ot) return { label: '', cls: '' };
+  if (BAD_OUTCOMES.has(ot)) return { label: '减仓', cls: 'reduce' };
+  if (GOOD_OUTCOMES.has(ot)) return { label: '加仓', cls: 'add' };
+  return { label: '', cls: '' };
+}
+
+// ── 通用分桶 HTML 构建 ──
+function buildBucketHTML(ba, bucketInsights) {
+  const activeOt = analysisData.stats.active_outcome_types || {};
+  const otKeys = Object.keys(activeOt);
+
+  let th = '<th>分桶</th><th style="text-align:right">样本</th>'
+    + '<th style="text-align:right">胜率</th><th style="text-align:right">均PnL</th>';
+  for (const otk of otKeys) th += `<th style="text-align:right">${activeOt[otk]}率</th>`;
+  th += '<th style="text-align:center">信号</th>';
+
+  let rows = '';
+  for (const b of ba.buckets) {
+    if (b.count === 0) continue;
+    const sig = classifyBucketSignal(b, otKeys);
+    const rowClass = sig.cls ? `bucket-row-${sig.cls}` : '';
+    const sigBadge = sig.label ? `<span class="signal-tag ${sig.cls}">${sig.label}</span>` : '';
+
+    let cells = `<td>${b.label}</td><td style="text-align:right">${b.count}</td>`
+      + `<td style="text-align:right">${b.win_rate}%</td>`
+      + `<td style="text-align:right">${b.avg_pnl > 0 ? '+' : ''}${b.avg_pnl}%</td>`;
+    for (const otk of otKeys) {
+      const rate = b[otk + '_rate'];
+      const dev = b[otk + '_deviation'];
+      let cls = '', arrow = '';
+      if (dev != null) {
+        if (dev > 2.0) { cls = 'dev-high'; arrow = '↑↑'; }
+        else if (dev > 1.5) { cls = 'dev-high'; arrow = '↑'; }
+        else if (dev < 0.5 && dev >= 0) { cls = 'dev-low'; arrow = '↓'; }
+      }
+      cells += `<td style="text-align:right" class="${cls}">${rate != null ? rate + '%' : '-'} ${arrow}</td>`;
+    }
+    cells += `<td style="text-align:center">${sigBadge}</td>`;
+    rows += `<tr class="${rowClass}">${cells}</tr>`;
+  }
+
+  const bl = ba.baseline;
+  let blCells = `<td><b>整体基线</b></td><td style="text-align:right"><b>${bl.count}</b></td>`
+    + `<td style="text-align:right"><b>${bl.win_rate}%</b></td>`
+    + `<td style="text-align:right"><b>${bl.avg_pnl > 0 ? '+' : ''}${bl.avg_pnl}%</b></td>`;
+  for (const otk of otKeys) {
+    blCells += `<td style="text-align:right"><b>${bl[otk + '_rate'] != null ? bl[otk + '_rate'] + '%' : '-'}</b></td>`;
+  }
+  blCells += '<td></td>';
+  rows += `<tr class="baseline-row">${blCells}</tr>`;
+
+  let insightsHTML = '';
+  if (bucketInsights && bucketInsights.length > 0) {
+    insightsHTML = `<div class="ra-bucket-insights">`
+      + bucketInsights.map(ins => {
+        const sev = ins.severity || 'medium';
+        const badge = ins.dna_match === 'consistent'
+          ? '<span class="ra-insight-badge consistent">DNA一致</span> '
+          : ins.dna_match === 'new_finding'
+            ? '<span class="ra-insight-badge new_finding">新发现</span> '
+            : '';
+        return `<div class="ra-insight-item ${sev}" style="font-size:0.72rem;">${badge}<span>${ins.text}</span></div>`;
+      }).join('')
+      + `</div>`;
+  }
+
+  return `<div style="display:flex;align-items:baseline;gap:8px;margin-bottom:6px;">
+      <span class="ra-bucket-title">${ba.feature_label}(${ba.timeframe})</span>
+      <span class="ra-bucket-sub">· ${ba.sub_strategy} · Q: ${ba.quartiles.q25.toFixed(2)} / ${ba.quartiles.q50.toFixed(2)} / ${ba.quartiles.q75.toFixed(2)}</span>
+    </div>
+    <table class="ra-bucket-table">
+      <thead><tr>${th}</tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    ${insightsHTML}`;
+}
+
+// ── 阈值保存/重置/加载 ──
+function saveThresholds() {
+  if (!currentStrategyId || Object.keys(outcomeConfig).length === 0) return;
+  const key = `ra_thresholds_${currentStrategyId}`;
+  const data = {};
+  for (const [k, v] of Object.entries(outcomeConfig)) {
+    data[k] = { threshold: v.threshold, enabled: v.enabled };
+  }
+  localStorage.setItem(key, JSON.stringify(data));
+  // 视觉反馈
+  const btn = document.getElementById('saveThBtn');
+  btn.classList.add('saved');
+  btn.textContent = '✓ 已保存';
+  setTimeout(() => { btn.classList.remove('saved'); btn.textContent = '保存'; }, 1500);
+}
+
+function resetThresholds() {
+  if (Object.keys(defaultOutcomeConfig).length === 0) return;
+  outcomeConfig = JSON.parse(JSON.stringify(defaultOutcomeConfig));
+  // 删除 localStorage 中的阈值和分析结果缓存（阈值变了，旧结果不再匹配）
+  if (currentStrategyId) {
+    localStorage.removeItem(`ra_thresholds_${currentStrategyId}`);
+    localStorage.removeItem('ra_result_' + currentStrategyId);
+    delete analysisCache[currentStrategyId];
+  }
+  // 重新渲染标签（不触发重新初始化）
+  const container = document.getElementById('outcomeTags');
+  container.innerHTML = Object.entries(outcomeConfig).map(([k, v]) => {
+    const thAbs = Math.abs(v.threshold);
+    const unit = (k === 'streak_start' || k === 'winner_drought') ? '笔' : '%';
+    return `<div class="ra-ot-tag ${v.enabled ? 'active' : ''}" onclick="toggleOT('${k}')">
+      <span class="ot-check"></span>
+      <span>${v.label}</span>
+      <input class="ra-ot-input" type="number" step="0.1" value="${thAbs}"
+             onclick="event.stopPropagation()" onchange="updateOTThreshold('${k}', this.value)">
+      <span style="font-size:0.65rem;color:var(--text-muted)">${unit}</span>
+    </div>`;
+  }).join('');
+}
+
+function loadSavedThresholds(strategyId) {
+  if (!strategyId) return null;
+  const key = `ra_thresholds_${strategyId}`;
+  const raw = localStorage.getItem(key);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch(e) {
+    return null;
+  }
+}
+
+// ── 分析结果持久化（localStorage） ──
+function saveAnalysisToStorage(strategyId) {
+  if (!strategyId || !analysisData) return;
+  try {
+    const payload = {
+      data: analysisData,
+      outcomeConfig: outcomeConfig,
+      defaultOutcomeConfig: defaultOutcomeConfig,
+      savedAt: Date.now(),
+    };
+    localStorage.setItem('ra_result_' + strategyId, JSON.stringify(payload));
+  } catch(e) {
+    // localStorage 满或数据过大，静默忽略
+    console.warn('回归分析缓存写入失败:', e.message);
+  }
+}
+
+function loadAnalysisFromStorage(strategyId) {
+  if (!strategyId) return null;
+  try {
+    const raw = localStorage.getItem('ra_result_' + strategyId);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    // 超过 24 小时的缓存视为过期
+    if (obj.savedAt && Date.now() - obj.savedAt > 24 * 3600 * 1000) {
+      localStorage.removeItem('ra_result_' + strategyId);
+      return null;
+    }
+    return obj;
+  } catch(e) {
+    return null;
+  }
+}
+
+// ── 面板开关（推挤式，非 overlay） ──
+function openPanel() {
+  if (panelOpen) return;
+  panelOpen = true;
+  document.getElementById('bucketPanel').classList.add('open');
+  document.getElementById('mainContent').classList.add('panel-open');
+  document.getElementById('panelTitle').textContent =
+    `分桶分析 (${analysisData ? analysisData.bucket_analyses.length : 0})`;
+  // resize heatmap after transition
+  setTimeout(() => heatmapInstance && heatmapInstance.resize(), 320);
+}
+function closePanel() {
+  if (!panelOpen) return;
+  panelOpen = false;
+  document.getElementById('bucketPanel').classList.remove('open');
+  document.getElementById('mainContent').classList.remove('panel-open');
+  document.querySelectorAll('.ra-bucket-card.highlighted').forEach(c => c.classList.remove('highlighted'));
+  const tip = document.getElementById('panelTip');
+  if (tip) tip.remove();
+  setTimeout(() => heatmapInstance && heatmapInstance.resize(), 320);
+}
+
+// ── Block 2 辅助常量（交叉验证渲染仍需引用） ──
+const OUTCOME_LABELS = {
+  big_loss: '巨亏', high_mae: '高浮亏', streak_start: '连亏起始',
+  big_winner: '大赢家', winner_drought: '大赢家干旱',
+};
+
+// ── Block 2: 市场状态分析渲染（双树 ABCD） ──
+var _msFullData = null;  // 完整 market_state（含 mode_results）
+var _msActiveDangerMode = 'big_loss';
+
+function renderMarketState(ms) {
+  const card = document.getElementById('msCard');
+  const content = document.getElementById('msContent');
+
+  if (!ms || !ms.states || ms.states.length === 0) {
+    card.style.display = 'none';
+    return;
+  }
+
+  _msFullData = ms;
+  _msActiveDangerMode = ms.active_danger_mode || ms.danger_mode || 'big_loss';
+
+  card.style.display = 'block';
+  _renderMsForMode(_msActiveDangerMode);
+}
+
+// 切换危险模式（纯前端，不重新训练）
+function switchDangerMode(mode) {
+  if (!_msFullData || !_msFullData.mode_results) return;
+  if (!_msFullData.mode_results[mode]) return;
+  _msActiveDangerMode = mode;
+  _renderMsForMode(mode);
+}
+
+function _renderDangerModeBar(ms, mode) {
+  const container = document.getElementById('dangerModeRow');
+  if (!container) return;
+  if (!ms || !ms.mode_results) { container.innerHTML = ''; return; }
+
+  const MODES = {
+    big_loss: { label: '单笔巨亏模式', desc: '识别单笔大亏/高浮亏/连亏的前置条件' },
+    streak:   { label: '连续亏损模式', desc: '识别连续亏损≥2的首笔前置条件' },
+  };
+  let h = `<div style="display:flex;align-items:center;gap:6px;margin-top:6px;padding:4px 0;font-size:0.72rem;">`;
+  h += `<span style="color:var(--text-muted);font-size:0.68rem;">避险树训练模式</span>`;
+  for (const [m, info] of Object.entries(MODES)) {
+    const isActive = m === mode;
+    const style = isActive
+      ? 'background:var(--accent);color:#fff;padding:3px 10px;border-radius:4px;cursor:default;font-weight:600'
+      : 'background:var(--bg-card);color:var(--text-muted);padding:3px 10px;border-radius:4px;cursor:pointer;border:1px solid var(--border)';
+    h += `<span style="${style}" ${isActive ? '' : `onclick="switchDangerMode('${m}')"`} title="${info.desc}">${info.label}</span>`;
+  }
+  if (ms.danger_trees && ms.danger_trees.big_loss && ms.danger_trees.streak) {
+    const blCount = ms.danger_trees.big_loss.positive_count || 0;
+    const skCount = ms.danger_trees.streak.positive_count || 0;
+    h += `<span style="color:var(--text-muted);margin-left:4px;font-size:0.65rem;">巨亏${blCount}笔 · 连亏${skCount}笔</span>`;
+  }
+  h += `</div>`;
+  container.innerHTML = h;
+}
+
+function _renderMsForMode(mode) {
+  const ms = _msFullData;
+  const content = document.getElementById('msContent');
+  if (!ms) return;
+
+  // 选择当前模式的数据
+  const mr = ms.mode_results && ms.mode_results[mode];
+  const activeStates = mr ? mr.states : ms.states;
+  const activeDangerTree = ms.danger_trees && ms.danger_trees[mode] ? ms.danger_trees[mode] : ms.danger_tree;
+
+  // 渲染危险模式切换栏到 tab body 区域
+  _renderDangerModeBar(ms, mode);
+
+  let html = '';
+
+  // 可折叠模型详情
+  const collapseId = 'raMsTreeCollapse';
+  html += `<div class="ms-tree-collapse" id="${collapseId}">`;
+  html += `<div class="ms-tree-toggle" onclick="document.getElementById('${collapseId}').classList.toggle('expanded')">`;
+  html += '<span>模型详情（避险树 / 机会树 / 特征排名）</span>';
+  html += '<span class="ms-tree-arrow">&#9654;</span>';
+  html += '</div>';
+  html += '<div class="ms-tree-content">';
+
+  // 树信息
+  html += '<div class="ms-tree-info">';
+  const dt = activeDangerTree || {};
+  const ot = ms.opportunity_tree || {};
+  html += `<span class="ms-tree-badge danger">避险树</span> `;
+  if (dt.used_features && dt.used_features.length > 0) {
+    html += `准确率 <strong>${dt.accuracy}%</strong>`;
+    if (dt.validation) {
+      const v = dt.validation;
+      const badge = v.is_reliable
+        ? `<span style="color:var(--chart-up);font-size:0.65rem" title="样本外${v.test_accuracy}% (差距${v.overfit_gap}%)"> ✅已验证</span>`
+        : `<span style="color:var(--warning);font-size:0.65rem" title="样本外${v.test_accuracy}% (差距${v.overfit_gap}%)"> ⚠️过拟合风险</span>`;
+      html += badge;
+    }
+    html += ` · 指标: ${dt.feature_importance.map(f => f.label).join(', ')} · `;
+    html += `正例 ${dt.positive_count}笔(${dt.positive_rate}%)`;
+  } else {
+    html += '样本不足，未训练';
+  }
+  html += '<br>';
+  html += `<span class="ms-tree-badge opportunity">机会树</span> `;
+  if (ot.used_features && ot.used_features.length > 0) {
+    html += `准确率 <strong>${ot.accuracy}%</strong>`;
+    if (ot.validation) {
+      const v = ot.validation;
+      const badge = v.is_reliable
+        ? `<span style="color:var(--chart-up);font-size:0.65rem" title="样本外${v.test_accuracy}% (差距${v.overfit_gap}%)"> ✅已验证</span>`
+        : `<span style="color:var(--warning);font-size:0.65rem" title="样本外${v.test_accuracy}% (差距${v.overfit_gap}%)"> ⚠️过拟合风险</span>`;
+      html += badge;
+    }
+    html += ` · 指标: ${ot.feature_importance.map(f => f.label).join(', ')} · `;
+    html += `正例 ${ot.positive_count}笔(${ot.positive_rate}%)`;
+  } else {
+    html += '样本不足，未训练';
+  }
+  html += `<br><span style="font-size:0.65rem;opacity:0.7">共 ${ms.total_trades || 0} 笔交易</span></div>`;
+
+  // 特征排名 Top 5
+  const fr = ms.feature_ranking || [];
+  if (fr.length > 0) {
+    const maxImp = fr[0].importance || 1;
+    html += '<div style="font-size:0.72rem;color:var(--text-muted);font-weight:600;margin-bottom:4px;margin-top:4px;">关键指标排名</div>';
+    for (let i = 0; i < Math.min(5, fr.length); i++) {
+      const f = fr[i];
+      const pct = Math.round(f.importance / maxImp * 100);
+      html += `<div class="ms-ranking-item">
+        <span class="ms-rank-medal">${i + 1}</span>
+        <span class="ms-rank-name">${f.label}</span>
+        <div class="ms-rank-bar"><div class="ms-rank-fill" style="width:${pct}%"></div></div>
+        <span class="ms-rank-val">${(f.importance * 100).toFixed(0)}%</span>
+      </div>`;
+    }
+  }
+  html += '</div></div>'; // close ms-tree-content + ms-tree-collapse
+
+  // 四档状态卡片标题
+  html += `<div style="font-size:0.72rem;color:var(--text-muted);font-weight:600;margin:10px 0 6px;">四档市场状态</div>`;
+  html += `<div class="ms-states-grid">`;
+
+  // 条件渲染辅助
+  function renderConditionHTML(conditions) {
+    if (!conditions || conditions.length === 0) return '';
+    return conditions.map(c => {
+      const dotIdx = c.feature_label.lastIndexOf('.');
+      const base = dotIdx > 0 ? c.feature_label.substring(0, dotIdx) : c.feature_label;
+      const tf = dotIdx > 0 ? c.feature_label.substring(dotIdx + 1) : '';
+      const op = c.op === 'le' ? '≤' : '>';
+      const thresh = typeof c.threshold === 'number' ? parseFloat(c.threshold.toFixed(2)) : c.threshold;
+      const mm = c.description ? c.description.match(/（([^）]+)）/) : null;
+      const meaning = mm ? mm[1] : '';
+      const tfTag = tf ? `<span class="cond-tf">[${tf}]</span>` : '';
+      const meaningTag = meaning ? `<span class="cond-meaning">（${meaning}）</span>` : '';
+      return `${tfTag}<span class="cond-indicator">${base} ${op} ${thresh}</span>${meaningTag}`;
+    }).join('<span class="cond-sep"> & </span>');
+  }
+
+  const stateTooltip = {
+    A: (s) => `历史胜率较高(${s.win_rate}%)，是策略的最佳运行环境`,
+    B: () => '常规市场环境，维持默认仓位',
+    C: (s) => `表现低于平均(胜率${s.win_rate}%)，建议适度减仓`,
+    D: (s) => `历史表现最差(胜率${s.win_rate}%，均PnL ${s.avg_pnl >= 0 ? '+' : ''}${s.avg_pnl.toFixed(2)}%)，应大幅减仓防御`,
+  };
+
+  const states = activeStates || ms.states || [];
+  for (const state of states) {
+    const s = state.stats;
+    const tipFn = stateTooltip[state.id];
+    const tipText = (tipFn && s.count > 0) ? tipFn(s).replace(/"/g, '&quot;') : '';
+
+    html += `<div class="ms-state-card" style="border-left:3px solid ${state.color}">
+      <div class="ms-state-header">
+        <span class="ms-state-dot" style="background:${state.color}"></span>
+        <span class="ms-state-name" ${tipText ? `title="${tipText}"` : ''}>${state.id}: ${state.name}</span>
+        <span class="ms-state-count">${s.count}笔</span>
+      </div>`;
+
+    if (state.conditions && state.conditions.length > 0) {
+      let ruleHTML = renderConditionHTML(state.conditions);
+      if (state.condition_text) {
+        const sfxMatch = state.condition_text.match(/（亏损[^）]+）$/);
+        if (sfxMatch) ruleHTML += `<span class="cond-meaning" style="margin-left:4px">${sfxMatch[0]}</span>`;
+      }
+      html += `<div class="ms-state-rule">${ruleHTML}</div>`;
+    } else if (state.id === 'B') {
+      html += `<div class="ms-state-rule" style="opacity:0.6;color:var(--text-muted)">不满足任何危险/机会条件的交易</div>`;
+    }
+
+    if (s.count > 0) {
+      const wrColor = s.win_rate >= 60 ? 'var(--chart-up)' : s.win_rate <= 40 ? 'var(--loss)' : 'var(--text-heading)';
+      const pnlColor = s.avg_pnl >= 0 ? 'var(--chart-up)' : 'var(--loss)';
+      const dangerTag = (s.actual_danger_count != null && s.actual_danger_count > 0)
+        ? `<span style="font-size:0.68rem;color:var(--text-muted);">含实际亏损 <strong style="color:var(--loss)">${s.actual_danger_count}</strong>笔</span>`
+        : '';
+      html += `<div class="ms-state-stats">
+        <span>胜率 <strong style="color:${wrColor}">${s.win_rate}%</strong></span>
+        <span>均PnL <strong style="color:${pnlColor}">${s.avg_pnl >= 0 ? '+' : ''}${s.avg_pnl.toFixed(2)}%</strong></span>
+        <span>总PnL <strong style="color:${s.total_pnl >= 0 ? 'var(--chart-up)' : 'var(--loss)'}">${s.total_pnl >= 0 ? '+' : ''}${s.total_pnl.toFixed(1)}%</strong></span>
+        ${dangerTag}
+      </div>`;
+    }
+
+    html += `</div>`; // close ms-state-card
+  }
+  html += `</div>`; // close ms-states-grid
+
+  // 洞察提示
+  const insights = ms.insights || [];
+  if (insights.length > 0) {
+    for (const insight of insights) {
+      const icon = insight.severity === 'warning' ? '⚠️' : 'ℹ️';
+      const bgColor = insight.severity === 'warning'
+        ? 'rgba(245,158,11,0.08)' : 'rgba(82,96,119,0.08)';
+      const borderColor = insight.severity === 'warning'
+        ? 'rgba(245,158,11,0.25)' : 'rgba(82,96,119,0.25)';
+      let evidenceHtml = '';
+      if (insight.evidence) {
+        const e = insight.evidence;
+        evidenceHtml = `<div style="margin-top:6px;font-size:0.7rem;opacity:0.7;">
+          证据：A状态 ${e.a_count}笔 · D状态 ${e.d_count}笔（胜率${e.d_win_rate}%，均PnL ${e.d_avg_pnl >= 0 ? '+' : ''}${e.d_avg_pnl.toFixed(2)}%）· B状态均PnL ${e.b_avg_pnl >= 0 ? '+' : ''}${e.b_avg_pnl.toFixed(2)}%
+        </div>`;
+      }
+      html += `<div style="margin:10px 0;padding:10px 12px;background:${bgColor};
+               border:1px solid ${borderColor};border-radius:6px;font-size:0.78rem;line-height:1.5;">
+        <div style="font-weight:700;margin-bottom:4px;">${icon} ${insight.title}</div>
+        <div style="color:var(--text-muted);">${insight.text}</div>
+        ${evidenceHtml}
+      </div>`;
+    }
+  }
+
+  content.innerHTML = html;
+}
+
+// ── Block 3: 交叉验证渲染 ──
+function renderCrossValidation(cv) {
+  const card = document.getElementById('cvCard');
+  if (!cv || !cv.summary) {
+    card.style.display = 'none';
+    return;
+  }
+
+  card.style.display = 'block';
+
+  // 从 feature_key（如 "rsi_roc.1D"）提取 label + timeframe
+  function cvLabel(item) {
+    const label = item.feature_label || item.label || item.feature_key;
+    const key = item.feature_key || '';
+    const dotIdx = key.lastIndexOf('.');
+    const tf = dotIdx > 0 ? key.substring(dotIdx + 1) : '';
+    // 如果 label 已包含周期信息（如 "真实波幅比.1W"），不再追加
+    if (!tf || label.includes(tf)) return label;
+    return `${label}(${tf})`;
+  }
+
+  // 隐藏统计数字
+  document.getElementById('cvSummary').innerHTML = '';
+
+  // 特征列表
+  let listHtml = '';
+
+  if ((cv.overlap || []).length > 0) {
+    listHtml += `<div class="ra-cv-section-title">重叠特征（两种方法都发现）</div><div>`;
+    listHtml += cv.overlap.map(o => {
+      const corr = o.block1_corr?.toFixed(3) || '?';
+      const imp = o.block2_importance ? (o.block2_importance * 100).toFixed(0) + '%' : '?';
+      return `<span class="ra-cv-item overlap" title="ρ=${corr}, 树重要性=${imp}">${cvLabel(o)}</span>`;
+    }).join('');
+    listHtml += `</div>`;
+  }
+
+  if ((cv.block1_only || []).length > 0) {
+    listHtml += `<div class="ra-cv-section-title">仅线性相关（Block 1）</div><div>`;
+    listHtml += cv.block1_only.map(o => {
+      const corr = o.corr?.toFixed(3) || '?';
+      return `<span class="ra-cv-item b1only" title="ρ=${corr}">${cvLabel(o)}</span>`;
+    }).join('');
+    listHtml += `</div>`;
+  }
+
+  if ((cv.block2_only || []).length > 0) {
+    listHtml += `<div class="ra-cv-section-title">仅双树（Block 2）</div><div>`;
+    listHtml += cv.block2_only.map(o => {
+      const imp = o.importance ? (o.importance * 100).toFixed(0) + '%' : '?';
+      const types = (o.outcome_types || []).map(t => OUTCOME_LABELS[t] || t).join(', ');
+      return `<span class="ra-cv-item b2only" title="重要性=${imp}, 类型=${types}">${cvLabel(o)}</span>`;
+    }).join('');
+    listHtml += `</div>`;
+  }
+
+  document.getElementById('cvList').innerHTML = listHtml || '<div style="color:var(--text-muted);padding:8px;">无特征数据</div>';
+}
+
+// ── Block 4: 格尔曼深度分析（离线 JSON 模式） ──
+// 注意：原 API 调用模式已废弃。格尔曼分析现在由格尔曼在 session 中完成后
+// 存储为 JSON 文件，前端仅做读取和展示。
+
+let _gehrmanData = null; // 当前加载的格尔曼分析数据
+let _gehrmanExpanded = false;
+
+function resetGehrmanDisplay() {
+  _gehrmanData = null;
+  _gehrmanExpanded = false;
+  document.getElementById('gehrmanSummary').innerHTML = '';
+  document.getElementById('gehrmanExpandable').style.display = 'none';
+  document.getElementById('gehrmanExpandable').innerHTML = '';
+  document.getElementById('gehrmanToggle').style.display = 'none';
+  document.getElementById('gehrmanStatus').textContent = '';
+}
+
+async function loadGehrmanAnalysis() {
+  if (!currentStrategyId) return;
+
+  document.getElementById('gehrmanStatus').textContent = '加载中…';
+
+  try {
+    const params = new URLSearchParams();
+    if (currentAnalysisGroup) params.set('analysis_group', currentAnalysisGroup);
+    if (typeof _msActiveDangerMode !== 'undefined' && _msActiveDangerMode) {
+      params.set('danger_mode', _msActiveDangerMode);
+    }
+    const qs = params.toString() ? '?' + params.toString() : '';
+
+    const resp = await fetch(`/api/regression/gehrman/${currentStrategyId}${qs}`);
+    const json = await resp.json();
+
+    if (!json.success || !json.data) {
+      document.getElementById('gehrmanStatus').textContent = '暂无分析';
+      document.getElementById('gehrmanSummary').innerHTML =
+        `<div style="font-size:0.75rem;color:var(--text-muted);">尚未进行格尔曼分析，请在格尔曼 session 中完成分析后查看。</div>`;
+      return;
+    }
+
+    _gehrmanData = json.data;
+    renderGehrmanSummary(json.data);
+    document.getElementById('gehrmanStatus').textContent = json.data.created_at || '';
+  } catch (e) {
+    document.getElementById('gehrmanStatus').textContent = '加载失败';
+    document.getElementById('gehrmanSummary').innerHTML =
+      `<div style="font-size:0.75rem;color:#ef4444;">加载失败: ${e.message}</div>`;
+  }
+}
+
+function renderGehrmanSummary(data) {
+  if (data.error) {
+    document.getElementById('gehrmanSummary').innerHTML =
+      `<div style="color:var(--loss);">${data.error_message || '分析数据异常'}</div>`;
+    return;
+  }
+
+  const a = data.analysis || {};
+  let summaryHtml = '';
+
+  // 阈值差异提示
+  if (data.threshold_mismatch) {
+    const tm = data.threshold_mismatch;
+    summaryHtml += `<div style="margin-bottom:8px;padding:6px 10px;border-radius:5px;background:rgba(234,179,8,0.08);border:1px solid rgba(234,179,8,0.25);font-size:0.7rem;">
+      <span style="font-weight:600;color:var(--warning);">⚠ 阈值已变更</span>
+      <span style="color:var(--text-body);margin-left:4px;">${tm.message}</span>
+    </div>`;
+  }
+
+  // 风险等级 + 整体评估
+  if (a.risk_assessment) {
+    summaryHtml += `<span class="ra-risk-badge ${a.risk_assessment.level || 'medium'}" style="margin-right:8px;">${(a.risk_assessment.level || '?').toUpperCase()}</span>`;
+  }
+  summaryHtml += a.overall_assessment || a.risk_assessment?.summary || '—';
+
+  document.getElementById('gehrmanSummary').innerHTML = summaryHtml;
+
+  // 有待验证假设或详细数据时，显示展开按钮
+  const hypotheses = a.follow_up_hypotheses || a.follow_up_questions;
+  const hasExpandable = (hypotheses && hypotheses.length) || a.key_findings?.length;
+  if (hasExpandable) {
+    document.getElementById('gehrmanToggle').style.display = 'block';
+    buildExpandableContent(a);
+  }
+}
+
+function buildExpandableContent(a) {
+  let html = '';
+  const hypotheses = a.follow_up_hypotheses || a.follow_up_questions;
+
+  // 待验证假设
+  if (hypotheses && hypotheses.length) {
+    html += `<div class="gehrman-hypotheses-title">待验证假设</div>`;
+    hypotheses.forEach(h => {
+      if (typeof h === 'string') {
+        html += `<div class="gehrman-hypothesis-item">· ${h}</div>`;
+      } else {
+        html += `<div class="gehrman-hypothesis-item">
+          <div>${h.hypothesis || ''}</div>
+          ${h.verification ? `<div class="gehrman-hypothesis-verification">验证方式: ${h.verification}</div>` : ''}
+        </div>`;
+      }
+    });
+  }
+
+  // 详细分析按钮
+  html += `<button class="ra-gehrman-detail-btn" onclick="openGehrmanModal()">📋 详细分析</button>`;
+
+  document.getElementById('gehrmanExpandable').innerHTML = html;
+}
+
+function toggleGehrmanExpand() {
+  _gehrmanExpanded = !_gehrmanExpanded;
+  const toggle = document.getElementById('gehrmanToggle');
+  const expandable = document.getElementById('gehrmanExpandable');
+  if (_gehrmanExpanded) {
+    expandable.style.display = 'block';
+    toggle.textContent = '▼ 收起';
+  } else {
+    expandable.style.display = 'none';
+    toggle.textContent = '▶ 展开';
+  }
+}
+
+// ── 弹窗：完整分析报告 ──
+function openGehrmanModal() {
+  if (!_gehrmanData) return;
+  document.getElementById('gehrmanModalBody').innerHTML = buildFullAnalysisHtml(_gehrmanData);
+  document.getElementById('gehrmanModalOverlay').style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+
+function closeGehrmanModal() {
+  document.getElementById('gehrmanModalOverlay').style.display = 'none';
+  document.body.style.overflow = '';
+}
+
+function buildFullAnalysisHtml(data) {
+  const a = data.analysis || {};
+  if (a.parse_error) {
+    return `<div style="color:var(--warning);padding:12px;">JSON 解析失败，原始响应：<pre style="font-size:0.7rem;white-space:pre-wrap;margin-top:8px;">${(a.raw_response || '').substring(0, 500)}</pre></div>`;
+  }
+
+  let html = '';
+
+  // 阈值差异提示
+  if (data.threshold_mismatch) {
+    const tm = data.threshold_mismatch;
+    const _pctKeys = new Set(['big_loss', 'high_mae', 'big_winner']);
+    const _labelMap = {big_loss:'巨亏', high_mae:'高浮亏', streak_start:'连亏起始', big_winner:'大赢家', winner_drought:'大赢家干旱'};
+    const _fmtVal = (v, k) => v == null ? '未设置' : (typeof v === 'number' ? (v.toFixed(2) + (_pctKeys.has(k) ? '%' : '笔')) : v);
+    const diffItems = (tm.diffs || []).map(d =>
+      `<span style="white-space:nowrap;">${_labelMap[d.category] || d.category}: ${_fmtVal(d.cached, d.category)} → ${_fmtVal(d.current, d.category)}</span>`
+    ).join('、');
+    html += `<div style="margin-bottom:10px;padding:8px 12px;border-radius:6px;background:rgba(234,179,8,0.08);border:1px solid rgba(234,179,8,0.25);font-size:0.72rem;">
+      <div style="font-weight:600;color:var(--warning);margin-bottom:3px;">⚠ 阈值已变更</div>
+      <div style="color:var(--text-body);margin-bottom:3px;">${tm.message}</div>
+      <div style="color:var(--text-muted);font-size:0.68rem;">${diffItems}</div>
+    </div>`;
+  }
+
+  // 数据置信度声明
+  if (a.data_sufficiency) {
+    const ds = a.data_sufficiency;
+    html += `<div style="margin-bottom:12px;padding:8px 12px;border-radius:6px;background:rgba(100,116,139,0.06);border:1px solid var(--border);font-size:0.72rem;">
+      <div style="font-weight:600;color:var(--text-heading);margin-bottom:4px;">数据置信度</div>
+      <div style="color:var(--text-body);margin-bottom:4px;">${ds.sample_size_assessment || ''}</div>`;
+    if (ds.high_confidence_conclusions?.length) {
+      html += `<div style="color:var(--chart-up);margin-bottom:2px;">高置信: ${ds.high_confidence_conclusions.join('；')}</div>`;
+    }
+    if (ds.low_confidence_flags?.length) {
+      html += `<div style="color:var(--warning);">待验证: ${ds.low_confidence_flags.join('；')}</div>`;
+    }
+    html += `</div>`;
+  }
+
+  // 风险评估
+  if (a.risk_assessment) {
+    const ra = a.risk_assessment;
+    html += `<div style="margin-bottom:12px;">
+      <span class="ra-risk-badge ${ra.level || 'medium'}">${ra.level?.toUpperCase() || '?'}</span>
+      <span style="font-size:0.82rem;margin-left:8px;color:var(--text-heading)">${ra.summary || ''}</span>
+    </div>`;
+    if (ra.details && ra.details.length) {
+      html += `<ul style="font-size:0.75rem;color:var(--text-body);margin:0 0 12px 16px;padding:0;">`;
+      ra.details.forEach(d => html += `<li style="margin-bottom:3px;">${d}</li>`);
+      html += `</ul>`;
+    }
+  }
+
+  // 关键发现
+  if (a.key_findings && a.key_findings.length) {
+    html += `<div style="font-size:0.78rem;font-weight:600;color:var(--text-heading);margin-bottom:6px;">关键发现</div>`;
+    a.key_findings.forEach(f => {
+      html += `<div class="ra-gehrman-finding">
+        <span class="finding-type ${f.type || 'pattern'}">${f.type || 'pattern'}</span>
+        <span style="font-size:0.65rem;color:var(--text-muted);">[${f.confidence || '?'}]</span>
+        <div style="margin-top:4px;">${f.description || ''}</div>
+        ${f.evidence ? `<div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">依据: ${f.evidence}</div>` : ''}
+        ${f.recommendation ? `<div style="font-size:0.7rem;color:var(--accent);margin-top:2px;">建议: ${f.recommendation}</div>` : ''}
+      </div>`;
+    });
+  }
+
+  // 环境画像
+  if (a.environment_profile) {
+    const ep = a.environment_profile;
+    html += `<div style="font-size:0.78rem;font-weight:600;color:var(--text-heading);margin:10px 0 6px;">环境画像</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
+        <div style="padding:8px 12px;border-radius:6px;background:rgba(34,197,94,0.06);border:1px solid rgba(34,197,94,0.15);font-size:0.75rem;">
+          <div style="font-weight:600;color:#16a34a;margin-bottom:3px;">偏好环境</div>
+          <div style="color:var(--text-body);">${ep.favorable || '—'}</div>
+        </div>
+        <div style="padding:8px 12px;border-radius:6px;background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.15);font-size:0.75rem;">
+          <div style="font-weight:600;color:#ef4444;margin-bottom:3px;">敌对环境</div>
+          <div style="color:var(--text-body);">${ep.hostile || '—'}</div>
+        </div>
+      </div>`;
+    if (ep.interpretation) {
+      html += `<div style="font-size:0.75rem;color:var(--text-body);padding:6px 12px;background:var(--bg-page);border-radius:6px;">${ep.interpretation}</div>`;
+    }
+  }
+
+  // 认知校验
+  if (a.cognition_check) {
+    const cc = a.cognition_check;
+    html += `<div style="font-size:0.78rem;font-weight:600;color:var(--text-heading);margin:10px 0 6px;">认知校验</div>`;
+    if (cc.aligned?.length) {
+      html += `<div style="font-size:0.72rem;margin-bottom:4px;"><span style="color:var(--chart-up);font-weight:600;">一致</span>
+        <span style="color:var(--text-body);margin-left:4px;">${cc.aligned.join('；')}</span></div>`;
+    }
+    if (cc.contradicted?.length) {
+      html += `<div style="font-size:0.72rem;margin-bottom:4px;"><span style="color:var(--chart-down);font-weight:600;">矛盾</span>
+        <span style="color:var(--text-body);margin-left:4px;">${cc.contradicted.join('；')}</span></div>`;
+    }
+    if (cc.new_insight?.length) {
+      html += `<div style="font-size:0.72rem;margin-bottom:4px;"><span style="color:var(--accent);font-weight:600;">新发现</span>
+        <span style="color:var(--text-body);margin-left:4px;">${cc.new_insight.join('；')}</span></div>`;
+    }
+  }
+
+  // 交叉验证洞察
+  if (a.cross_validation_insight) {
+    html += `<div style="font-size:0.78rem;font-weight:600;color:var(--text-heading);margin:8px 0 4px;">交叉验证解读</div>
+      <div style="font-size:0.78rem;color:var(--text-body);padding:8px 12px;background:var(--bg-page);border-radius:6px;">${a.cross_validation_insight}</div>`;
+  }
+
+  // 整体评估
+  if (a.overall_assessment) {
+    html += `<div style="font-size:0.78rem;font-weight:600;color:var(--text-heading);margin:8px 0 4px;">整体评估</div>
+      <div style="font-size:0.82rem;color:var(--text-heading);padding:8px 12px;background:var(--bg-page);border-radius:6px;font-weight:500;">${a.overall_assessment}</div>`;
+  }
+
+  // 待验证假设
+  const hypotheses = a.follow_up_hypotheses || a.follow_up_questions;
+  if (hypotheses && hypotheses.length) {
+    html += `<div style="font-size:0.72rem;font-weight:600;color:var(--text-muted);margin-top:10px;">待验证假设</div>
+      <div style="margin-top:4px;">`;
+    hypotheses.forEach(h => {
+      if (typeof h === 'string') {
+        html += `<div style="font-size:0.72rem;color:var(--text-muted);padding:2px 0;">· ${h}</div>`;
+      } else {
+        html += `<div style="font-size:0.72rem;color:var(--text-body);padding:4px 0;border-bottom:1px solid var(--border);">
+          <div>${h.hypothesis || ''}</div>
+          ${h.verification ? `<div style="color:var(--text-muted);font-size:0.68rem;margin-top:2px;">验证方式: ${h.verification}</div>` : ''}
+        </div>`;
+      }
+    });
+    html += `</div>`;
+  }
+
+  // 元数据
+  if (data.created_at) {
+    html += `<div style="font-size:0.65rem;color:var(--text-muted);margin-top:10px;text-align:right;">分析时间: ${data.created_at}</div>`;
+  }
+
+  return html || '<div style="color:var(--text-muted);padding:12px;">无分析结果</div>';
+}
+
+// ─── ABCD 总览 ───
+
+async function checkAbcdOverviewAvailable(strategyId) {
+  const btn = document.getElementById('abcdOverviewBtn');
+  const statusEl = document.getElementById('abcdConfigStatus');
+  if (!btn) return;
+  try {
+    const resp = await fetch(`/api/regression/abcd-overview/${strategyId}`);
+    if (resp.ok) {
+      btn.style.display = '';
+      btn.disabled = false;
+      // 检查综合模式配置状态
+      const data = await resp.json();
+      if (statusEl && data.groups) {
+        const groupNames = Object.keys(data.groups);
+        const configuredCount = groupNames.filter(g => data.groups[g].composite_config).length;
+        if (configuredCount === groupNames.length) {
+          statusEl.textContent = '✓ 已配置';
+          statusEl.style.color = 'var(--profit, #059669)';
+          statusEl.style.display = '';
+        } else {
+          statusEl.textContent = '⚠ 未完成配置';
+          statusEl.style.color = 'var(--warning, #f59e0b)';
+          statusEl.style.display = '';
+        }
+      }
+    } else {
+      btn.style.display = 'none';
+      if (statusEl) statusEl.style.display = 'none';
+    }
+  } catch {
+    btn.style.display = 'none';
+    if (statusEl) statusEl.style.display = 'none';
+  }
+}
+
+// ── 综合模式状态 ──
+var _compOverviewData = null;  // API 返回的完整数据
+var _compSlots = {};           // {groupName: {A: {sources:[...]}, C: {...}, D: {...}}}
+var _compFormulas = [];        // 可用的自定义公式列表
+
+const _modeLabels = { big_loss: '大亏', streak: '连亏' };
+const _stateAccent = {
+  A: 'var(--accent)',
+  B: 'color-mix(in srgb, var(--accent) 72%, transparent)',
+  C: 'color-mix(in srgb, var(--accent) 48%, transparent)',
+  D: 'color-mix(in srgb, var(--accent) 28%, transparent)',
+};
+const _barColors = {
+  A: 'var(--accent)', B: 'var(--accent-hover)',
+  C: 'color-mix(in srgb, var(--accent) 65%, transparent)',
+  D: 'color-mix(in srgb, var(--accent) 40%, transparent)',
+};
+
+async function showAbcdOverview() {
+  if (!currentStrategyId) return;
+  const overlay = document.getElementById('abcdOverviewOverlay');
+  const leftPanel = document.getElementById('abcdOverviewLeft');
+  const rightPanel = document.getElementById('compositeEditor');
+  const title = document.getElementById('abcdOverviewTitle');
+  overlay.style.display = 'flex';
+  leftPanel.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:40px 0;">加载中...</div>';
+  rightPanel.innerHTML = '';
+
+  try {
+    const [resp, fmResp] = await Promise.all([
+      fetch(`/api/regression/abcd-overview/${currentStrategyId}`),
+      fetch('/api/formulas'),
+    ]);
+    if (!resp.ok) {
+      leftPanel.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:40px 0;">暂无数据，请先运行回归分析</div>';
+      return;
+    }
+    const json = await resp.json();
+    _compOverviewData = json.data;
+    try { _compFormulas = (await fmResp.json()).data || []; } catch(_) { _compFormulas = []; }
+    const groups = _compOverviewData.groups;
+    const groupNames = Object.keys(groups);
+
+    const stratEl = document.querySelector(`.ra-strat-item[data-id="${currentStrategyId}"]`);
+    const stratName = stratEl ? stratEl.dataset.name : '';
+    title.textContent = `ABCD 配置 · ${stratName}`;
+
+    if (groupNames.length === 0) {
+      leftPanel.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:40px 0;">暂无数据</div>';
+      return;
+    }
+
+    // ── 渲染左栏（素材区） ──
+    _renderLeftPanel(leftPanel, groups, groupNames);
+
+    // ── 初始化右栏 slots 并渲染 ──
+    _compSlots = {};
+    for (const gn of groupNames) {
+      const cc = groups[gn].composite_config;
+      _compSlots[gn] = cc ? JSON.parse(JSON.stringify(cc.slots)) : {};
+    }
+    _renderRightPanel(rightPanel, groups, groupNames);
+
+  } catch (e) {
+    leftPanel.innerHTML = `<div style="text-align:center;color:var(--loss);padding:40px 0;">加载失败: ${e.message}</div>`;
+  }
+}
+
+function _renderLeftPanel(container, groups, groupNames) {
+  const modeFullLabels = { big_loss: '大亏模式', streak: '连亏模式' };
+  let html = '';
+  for (const gn of groupNames) {
+    const g = groups[gn];
+    html += `<div style="background:var(--bg-page);border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-bottom:14px;">`;
+    html += `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">`;
+    html += `<span style="font-weight:700;font-size:0.88rem;color:var(--text-heading);">${gn}</span>`;
+    html += `<span style="font-size:0.7rem;color:var(--text-muted);">${g.total_trades} 笔 · ${g.analyzed_at || ''}</span>`;
+    html += `</div>`;
+
+    html += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">`;
+    for (const mode of ['big_loss', 'streak']) {
+      const ms = g.mode_summaries[mode];
+      if (!ms) continue;
+      const dist = ms.distribution || {};
+      const total = Object.values(dist).reduce((a, b) => a + b, 0) || 1;
+
+      html += `<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:6px;padding:12px 14px;">`;
+      html += `<div style="font-size:0.78rem;font-weight:600;color:var(--text-heading);margin-bottom:8px;">${modeFullLabels[mode]}</div>`;
+
+      // 占比条
+      html += `<div style="display:flex;height:18px;border-radius:4px;overflow:hidden;margin-bottom:10px;">`;
+      for (const sid of ['A', 'B', 'C', 'D']) {
+        const pct = ((dist[sid] || 0) / total * 100);
+        if (pct > 0) html += `<div style="width:${pct}%;background:${_barColors[sid]};display:flex;align-items:center;justify-content:center;font-size:0.6rem;color:#fff;font-weight:600;min-width:${pct > 5 ? '0' : '16px'};">${sid}</div>`;
+      }
+      html += `</div>`;
+
+      // 各状态卡片（可拖拽）
+      const states = ms.states || [];
+      for (const st of states) {
+        const s = st.stats || {};
+        const ct = st.condition_text || (st.id === 'B' ? '其他所有交易' : '—');
+        const isNoMatch = ct === '无匹配交易';
+        const isB = st.id === 'B';
+        const canDrag = !isB && !isNoMatch;
+        const dragAttr = canDrag
+          ? `draggable="true" class="comp-draggable" ondragstart="_compDragStart(event,'${gn}','${mode}','${st.id}')" ondragend="_compDragEnd(event)"`
+          : '';
+
+        html += `<div ${dragAttr} style="border-left:3px solid ${_stateAccent[st.id]};padding:8px 12px;margin-bottom:5px;background:var(--bg-page);border-radius:0 5px 5px 0;">`;
+        // 标题行
+        html += `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px;">`;
+        html += `<span style="font-weight:700;font-size:0.78rem;color:var(--text-heading);">${st.id}: ${st.name || ''}</span>`;
+        html += `<span style="font-size:0.7rem;color:var(--text-muted);">${s.count || 0}笔</span>`;
+        html += `</div>`;
+        // 条件
+        if (isNoMatch) {
+          html += `<div style="font-size:0.72rem;color:var(--text-muted);font-style:italic;">无匹配交易</div>`;
+        } else if (isB) {
+          html += `<div style="font-size:0.72rem;color:var(--text-muted);">其他所有交易</div>`;
+        } else {
+          html += `<div style="font-size:0.74rem;color:var(--text-heading);font-weight:500;line-height:1.4;">${ct}</div>`;
+        }
+        // 统计
+        if (s.count > 0) {
+          const wrC = s.win_rate >= 60 ? 'var(--chart-up)' : s.win_rate <= 40 ? 'var(--loss)' : 'var(--text-heading)';
+          const avgC = s.avg_pnl >= 0 ? 'var(--chart-up)' : 'var(--loss)';
+          html += `<div style="font-size:0.68rem;color:var(--text-muted);margin-top:4px;">`;
+          html += `胜率 <strong style="color:${wrC}">${s.win_rate}%</strong> · `;
+          html += `均PnL <strong style="color:${avgC}">${s.avg_pnl >= 0 ? '+' : ''}${s.avg_pnl.toFixed(2)}%</strong>`;
+          if (s.actual_danger_count > 0) html += ` · 亏损 <strong style="color:var(--loss)">${s.actual_danger_count}</strong>笔`;
+          html += `</div>`;
+        }
+        if (canDrag) html += `<div style="font-size:0.6rem;color:var(--text-muted);opacity:0.5;margin-top:3px;">⠿ 拖拽到右侧</div>`;
+        html += `</div>`;
+      }
+      html += `</div>`; // mode card
+    }
+    html += `</div>`; // grid
+
+    // ── 自定义公式区块 ──
+    if (_compFormulas && _compFormulas.length > 0) {
+      html += `<div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);">`;
+      html += `<div style="font-size:0.75rem;font-weight:600;color:var(--text-muted);margin-bottom:8px;">自定义公式</div>`;
+      for (const fm of _compFormulas) {
+        const expr = fm.conditions.map(c => {
+          const meta = analysisData?.feature_meta?.[c.indicator] || {};
+          return (meta.label || c.indicator) + '(' + c.timeframe + ') ' + c.operator + ' ' + c.value;
+        }).join(fm.logic === 'or' ? ' OR ' : ' AND ');
+        html += `<div draggable="true" class="comp-draggable" ondragstart="_compDragStartFormula(event,'${gn}','${fm.formula_id}')" ondragend="_compDragEnd(event)" style="border-left:3px solid ${fm.color || '#6366f1'};padding:8px 12px;margin-bottom:5px;background:var(--bg-page);border-radius:0 5px 5px 0;cursor:grab;">`;
+        html += `<div style="font-weight:600;font-size:0.78rem;color:var(--text-heading);margin-bottom:2px;">${fm.name}</div>`;
+        html += `<div style="font-size:0.7rem;color:var(--text-secondary);line-height:1.4;">${expr}</div>`;
+        html += `<div style="font-size:0.6rem;color:var(--text-muted);opacity:0.5;margin-top:3px;">⠿ 拖拽到右侧</div>`;
+        html += `</div>`;
+      }
+      html += `</div>`;
+    }
+
+    html += `</div>`; // group
+  }
+  container.innerHTML = html;
+}
+
+function _renderRightPanel(container, groups, groupNames) {
+  let html = '';
+  for (const gn of groupNames) {
+    const g = groups[gn];
+    const cc = g.composite_config;
+    const isStale = cc && cc.source_analyzed_at !== g.analyzed_at;
+
+    html += `<div style="background:var(--bg-page);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:14px;" id="comp-group-${gn.replace(/\s/g,'_')}">`;
+    html += `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">`;
+    html += `<span style="font-weight:700;font-size:0.85rem;color:var(--text-heading);">${gn}</span>`;
+    if (isStale) html += `<span style="font-size:0.62rem;color:var(--warning);">⚠️ 源数据已更新</span>`;
+    html += `</div>`;
+
+    const slots = _compSlots[gn] || {};
+    for (const sid of ['A', 'C', 'D']) {
+      const sources = (slots[sid] && slots[sid].sources) || [];
+      html += `<div style="margin-bottom:8px;">`;
+      html += `<div style="font-size:0.75rem;font-weight:600;color:var(--text-heading);margin-bottom:4px;">${sid}</div>`;
+      html += `<div class="comp-drop-zone${sources.length ? ' has-chips' : ''}" ondragover="_compDragOver(event)" ondragleave="_compDragLeave(event)" ondrop="_compDrop(event,'${gn}','${sid}')">`;
+      if (sources.length === 0) {
+        html += `<span class="comp-placeholder">拖入条件或公式...</span>`;
+      } else {
+        for (let i = 0; i < sources.length; i++) {
+          const src = sources[i];
+          if (src.type === 'formula') {
+            const fm = (_compFormulas || []).find(f => f.formula_id === src.formula_id);
+            const fName = fm ? fm.name : src.formula_id;
+            const fColor = fm ? fm.color : '#6366f1';
+            html += `<span class="comp-chip" style="border-left:3px solid ${fColor};">公式: ${fName}<span class="chip-remove" onclick="_compRemoveChip('${gn}','${sid}',${i})">×</span></span>`;
+          } else {
+            html += `<span class="comp-chip">${_modeLabels[src.mode] || src.mode}.${src.state}<span class="chip-remove" onclick="_compRemoveChip('${gn}','${sid}',${i})">×</span></span>`;
+          }
+        }
+      }
+      html += `</div></div>`;
+    }
+
+    // B 状态（只读）
+    html += `<div style="margin-bottom:10px;">`;
+    html += `<div style="font-size:0.75rem;font-weight:600;color:var(--text-heading);margin-bottom:4px;">B</div>`;
+    html += `<div style="font-size:0.72rem;color:var(--text-muted);padding:8px 12px;background:var(--bg-card);border-radius:6px;border:1px solid var(--border);">自动 — 不满足 A/C/D 的所有交易</div>`;
+    html += `</div>`;
+
+    // 按钮
+    html += `<div style="display:flex;gap:8px;margin-top:10px;">`;
+    html += `<button onclick="_compSave('${gn}')" style="padding:6px 16px;border-radius:5px;border:1px solid var(--accent);background:var(--accent);color:#fff;font-size:0.74rem;font-weight:600;cursor:pointer;">保存</button>`;
+    html += `<button onclick="_compClear('${gn}')" style="padding:6px 16px;border-radius:5px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted);font-size:0.74rem;cursor:pointer;">清除</button>`;
+    html += `<button onclick="_runAbcdValidation('${gn}')" id="validate-btn-${gn.replace(/\s/g,'_')}" style="padding:6px 16px;border-radius:5px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-heading);font-size:0.74rem;cursor:pointer;">验证</button>`;
+    html += `</div>`;
+
+    // 统计预览区
+    html += `<div id="comp-stats-${gn.replace(/\s/g,'_')}" style="margin-top:10px;">`;
+    // 初始回显在下面的循环中处理
+    html += `</div>`;
+
+    html += `</div>`;
+  }
+  container.innerHTML = html;
+
+  // 回显已有统计
+  for (const gn of groupNames) {
+    const cc = groups[gn].composite_config;
+    if (cc && cc.state_stats) {
+      const el = document.getElementById(`comp-stats-${gn.replace(/\s/g,'_')}`);
+      if (el) el.innerHTML = _buildCompStatsHtml(cc.state_stats);
+    }
+  }
+}
+
+function _buildCompStatsHtml(stats) {
+  let h = '';
+  for (const sid of ['A', 'B', 'C', 'D']) {
+    const s = stats[sid] || {};
+    if (!s.count) continue;
+    const wrC = s.win_rate >= 60 ? 'var(--chart-up)' : s.win_rate <= 40 ? 'var(--loss)' : 'var(--text-heading)';
+    const avgC = s.avg_pnl >= 0 ? 'var(--chart-up)' : 'var(--loss)';
+    const totalC = s.total_pnl >= 0 ? 'var(--chart-up)' : 'var(--loss)';
+    h += `<div style="font-size:0.72rem;padding:3px 0;display:flex;gap:12px;">`;
+    h += `<span style="font-weight:700;color:var(--text-heading);width:14px;">${sid}</span>`;
+    h += `<span style="color:var(--text-muted);">${s.count}笔</span>`;
+    h += `<span style="color:var(--text-muted);">胜率 <strong style="color:${wrC}">${s.win_rate}%</strong></span>`;
+    h += `<span style="color:var(--text-muted);">均PnL <strong style="color:${avgC}">${s.avg_pnl >= 0 ? '+' : ''}${s.avg_pnl.toFixed(2)}%</strong></span>`;
+    h += `<span style="color:var(--text-muted);">总PnL <strong style="color:${totalC}">${s.total_pnl >= 0 ? '+' : ''}${s.total_pnl.toFixed(1)}%</strong></span>`;
+    if (s.actual_danger_count > 0) h += `<span style="color:var(--text-muted);">亏损 <strong style="color:var(--loss)">${s.actual_danger_count}</strong></span>`;
+    h += `</div>`;
+  }
+  return h;
+}
+
+// ── 拖拽事件 ──
+function _compDragStart(e, group, mode, state) {
+  e.dataTransfer.setData('text/plain', JSON.stringify({group, mode, state}));
+  e.dataTransfer.effectAllowed = 'copy';
+  e.target.closest('.comp-draggable')?.classList.add('dragging');
+}
+function _compDragStartFormula(e, group, formulaId) {
+  e.dataTransfer.setData('text/plain', JSON.stringify({group, type: 'formula', formula_id: formulaId}));
+  e.dataTransfer.effectAllowed = 'copy';
+  e.target.closest('.comp-draggable')?.classList.add('dragging');
+}
+function _compDragEnd(e) {
+  e.target.closest('.comp-draggable')?.classList.remove('dragging');
+}
+function _compDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'copy';
+  e.currentTarget.classList.add('drag-over');
+}
+function _compDragLeave(e) {
+  e.currentTarget.classList.remove('drag-over');
+}
+function _compDrop(e, targetGroup, targetSlot) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  try {
+    const d = JSON.parse(e.dataTransfer.getData('text/plain'));
+    if (d.group !== targetGroup) { alert('只能拖入同一分析组的条件'); return; }
+    if (!_compSlots[targetGroup]) _compSlots[targetGroup] = {};
+    if (!_compSlots[targetGroup][targetSlot]) _compSlots[targetGroup][targetSlot] = { sources: [] };
+    const sources = _compSlots[targetGroup][targetSlot].sources;
+    if (d.type === 'formula') {
+      // 公式来源去重
+      if (sources.some(s => s.type === 'formula' && s.formula_id === d.formula_id)) return;
+      sources.push({ type: 'formula', formula_id: d.formula_id });
+    } else {
+      // 模式来源去重
+      if (sources.some(s => s.mode === d.mode && s.state === d.state)) return;
+      sources.push({ mode: d.mode, state: d.state });
+    }
+    _renderRightPanel(document.getElementById('compositeEditor'), _compOverviewData.groups, Object.keys(_compOverviewData.groups));
+  } catch {}
+}
+function _compRemoveChip(group, slot, idx) {
+  const sources = _compSlots[group]?.[slot]?.sources;
+  if (!sources) return;
+  sources.splice(idx, 1);
+  if (sources.length === 0) delete _compSlots[group][slot];
+  _renderRightPanel(document.getElementById('compositeEditor'), _compOverviewData.groups, Object.keys(_compOverviewData.groups));
+}
+
+// ── 保存 / 清除 ──
+async function _compSave(group) {
+  const slots = _compSlots[group] || {};
+  if (!slots.A && !slots.C && !slots.D) { alert('请至少配置一个槽位（A/C/D）'); return; }
+  try {
+    const resp = await fetch(`/api/regression/composite/${currentStrategyId}/${encodeURIComponent(group)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slots }),
+    });
+    const json = await resp.json();
+    if (!json.success) { alert('保存失败: ' + (json.error || '')); return; }
+    // 更新统计
+    const statsEl = document.getElementById(`comp-stats-${group.replace(/\s/g,'_')}`);
+    if (statsEl) statsEl.innerHTML = _buildCompStatsHtml(json.data.state_stats);
+    // 更新内存中的 composite_config
+    if (_compOverviewData && _compOverviewData.groups[group]) {
+      _compOverviewData.groups[group].composite_config = {
+        slots, state_stats: json.data.state_stats, updated_at: json.data.updated_at,
+        source_analyzed_at: _compOverviewData.groups[group].analyzed_at,
+      };
+    }
+  } catch (e) { alert('保存请求失败: ' + e.message); }
+}
+
+async function _compClear(group) {
+  try {
+    await fetch(`/api/regression/composite/${currentStrategyId}/${encodeURIComponent(group)}`, { method: 'DELETE' });
+    _compSlots[group] = {};
+    if (_compOverviewData && _compOverviewData.groups[group]) {
+      _compOverviewData.groups[group].composite_config = null;
+    }
+    _renderRightPanel(document.getElementById('compositeEditor'), _compOverviewData.groups, Object.keys(_compOverviewData.groups));
+  } catch (e) { alert('清除失败: ' + e.message); }
+}
+
+function closeAbcdOverview() {
+  document.getElementById('abcdOverviewOverlay').style.display = 'none';
+  _compOverviewData = null;
+}
+
+// ─── ABCD 配置验证 ───
+
+async function _runAbcdValidation(groupName) {
+  if (!currentStrategyId) return;
+  const btnId = `validate-btn-${groupName.replace(/\s/g,'_')}`;
+  const btn = document.getElementById(btnId);
+  if (btn) { btn.disabled = true; btn.textContent = '验证中...'; }
+
+  // 结果展示区（在 comp-stats 下方）
+  const statsEl = document.getElementById(`comp-stats-${groupName.replace(/\s/g,'_')}`);
+  let resultEl = document.getElementById(`validate-result-${groupName.replace(/\s/g,'_')}`);
+  if (!resultEl) {
+    resultEl = document.createElement('div');
+    resultEl.id = `validate-result-${groupName.replace(/\s/g,'_')}`;
+    resultEl.style.marginTop = '12px';
+    statsEl.parentElement.appendChild(resultEl);
+  }
+  resultEl.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:16px;font-size:0.74rem;">穷举计算中，预计 5-10 秒...</div>';
+
+  try {
+    const resp = await fetch(`/api/regression/abcd-validate/${currentStrategyId}`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ group_name: groupName }),
+    });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      resultEl.innerHTML = `<div style="color:var(--loss);font-size:0.74rem;">验证失败: ${err.error || resp.statusText}</div>`;
+      return;
+    }
+    const json = await resp.json();
+    resultEl.innerHTML = _renderValidationResult(json.data);
+  } catch (e) {
+    resultEl.innerHTML = `<div style="color:var(--loss);font-size:0.74rem;">请求失败: ${e.message}</div>`;
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '验证'; }
+  }
+}
+
+function _renderValidationResult(data) {
+  let h = '';
+  const headerStyle = 'font-weight:700;font-size:0.82rem;color:var(--text-heading);margin:16px 0 8px;';
+
+  // 原始指标
+  const om = data.original_metrics;
+  h += `<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:6px;padding:10px 14px;margin-bottom:12px;font-size:0.72rem;">`;
+  h += `<span style="color:var(--text-muted);">基准（未调仓）</span> `;
+  h += `收益 <strong>${om.total_return_pct.toFixed(0)}%</strong> · `;
+  h += `回撤 <strong>${om.max_drawdown_pct.toFixed(1)}%</strong> · `;
+  h += `Calmar <strong>${om.calmar_ratio.toFixed(2)}</strong> · `;
+  h += `Sharpe <strong>${om.sharpe_ratio.toFixed(2)}</strong>`;
+  h += `</div>`;
+
+  // 维度 1：Slot 组合
+  h += `<div style="${headerStyle}">维度 1：Slot 组合 Top ${data.slot_results.length} <span style="font-weight:400;font-size:0.68rem;color:var(--text-muted);">（共 ${data.slot_total} 种，固定仓位 A:130 B:100 C:80 D:50）</span></div>`;
+  if (data.current_rank_slot != null) {
+    h += `<div style="font-size:0.72rem;color:var(--accent);margin-bottom:6px;">当前配置排名 #${data.current_rank_slot}</div>`;
+  }
+  h += _renderResultTable(data.slot_results, 'slot');
+
+  // 维度 2：仓位比例
+  h += `<div style="${headerStyle}">维度 2：仓位比例 Top ${data.position_results.length} <span style="font-weight:400;font-size:0.68rem;color:var(--text-muted);">（锁定 ${data.best_slot_label}，共 ${data.position_total} 种）</span></div>`;
+  h += _renderResultTable(data.position_results, 'position');
+
+  // 稳健性检验
+  h += `<div style="${headerStyle}">稳健性检验 · Top ${data.robustness.length}</div>`;
+  h += _renderRobustness(data.robustness);
+
+  return h;
+}
+
+function _renderResultTable(results, type) {
+  let h = '<div style="overflow-x:auto;">';
+  h += '<table style="width:100%;font-size:0.7rem;border-collapse:collapse;">';
+  h += '<thead><tr style="border-bottom:1px solid var(--border);color:var(--text-muted);">';
+  h += '<th style="text-align:left;padding:4px 6px;">#</th>';
+  h += `<th style="text-align:left;padding:4px 6px;">${type === 'slot' ? '组合' : '比例'}</th>`;
+  if (type === 'slot') h += '<th style="text-align:center;padding:4px 6px;">分布</th>';
+  h += '<th style="text-align:right;padding:4px 6px;">收益率</th>';
+  h += '<th style="text-align:right;padding:4px 6px;">回撤</th>';
+  h += '<th style="text-align:right;padding:4px 6px;">Calmar</th>';
+  h += '<th style="text-align:right;padding:4px 6px;">Sharpe</th>';
+  h += '</tr></thead><tbody>';
+
+  for (const r of results) {
+    const m = r.metrics;
+    const calmarColor = m.calmar_ratio > 0 ? 'var(--chart-up)' : 'var(--loss)';
+    h += `<tr style="border-bottom:1px solid var(--border);">`;
+    h += `<td style="padding:4px 6px;color:var(--text-muted);">${r.rank}</td>`;
+    h += `<td style="padding:4px 6px;font-size:0.68rem;">${r.label}</td>`;
+    if (type === 'slot') {
+      const d = r.distribution;
+      h += `<td style="text-align:center;padding:4px 6px;font-size:0.65rem;">A:${d.A} B:${d.B} C:${d.C} D:${d.D}</td>`;
+    }
+    h += `<td style="text-align:right;padding:4px 6px;color:${m.total_return_pct >= 0 ? 'var(--chart-up)' : 'var(--loss)'};">${m.total_return_pct.toFixed(0)}%</td>`;
+    h += `<td style="text-align:right;padding:4px 6px;">${m.max_drawdown_pct.toFixed(1)}%</td>`;
+    h += `<td style="text-align:right;padding:4px 6px;font-weight:600;color:${calmarColor};">${m.calmar_ratio.toFixed(2)}</td>`;
+    h += `<td style="text-align:right;padding:4px 6px;">${m.sharpe_ratio.toFixed(2)}</td>`;
+    h += `</tr>`;
+  }
+  h += '</tbody></table></div>';
+  return h;
+}
+
+function _renderRobustness(robustness) {
+  let h = '';
+  for (const rb of robustness) {
+    const mono = rb.monotonicity;
+    const sens = rb.sensitivity;
+    const conc = rb.yearly_concentration;
+
+    h += `<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:6px;padding:10px 14px;margin-bottom:8px;">`;
+    h += `<div style="font-weight:600;font-size:0.74rem;color:var(--text-heading);margin-bottom:6px;">#${rb.rank} ${rb.label}</div>`;
+
+    // 三个指标一行
+    h += `<div style="display:flex;gap:16px;font-size:0.7rem;flex-wrap:wrap;">`;
+
+    // 单调性
+    const monoOk = mono.reversal_rate <= 33;
+    h += `<span>单调性: <strong style="color:${monoOk ? 'var(--chart-up)' : 'var(--warning)'};">${mono.total_years - mono.reversal_count}/${mono.total_years}年</strong></span>`;
+
+    // 敏感度
+    h += `<span>敏感度: <strong style="color:${sens.is_robust ? 'var(--chart-up)' : 'var(--loss)'};">${sens.is_robust ? '稳健' : '脆弱(' + sens.fragile_count + ')'}</strong></span>`;
+
+    // 集中度
+    h += `<span>集中度: <strong style="color:${conc.is_concentrated ? 'var(--warning)' : 'var(--chart-up)'};">${conc.top2_concentration_pct}%</strong></span>`;
+
+    h += `</div>`;
+
+    // 逐年单调性详情（折叠）
+    if (mono.reversal_count > 0) {
+      const reversalYears = mono.yearly.filter(y => !y.is_monotonic).map(y => y.year).join(', ');
+      h += `<div style="font-size:0.65rem;color:var(--text-muted);margin-top:4px;">反转年份: ${reversalYears}</div>`;
+    }
+
+    h += `</div>`;
+  }
+  return h;
+}
+
+// ════════════════════════════════════════
+// 自定义公式（条件表达式）
+// ════════════════════════════════════════
+
+let _formulas = [];
+let _fmConds = [];       // [{indicator, timeframe, operator, value}]
+let _fmLogic = 'and';
+
+const _FM_TFS = ['1H', '4H', '1D', '1W'];
+const _FM_OPS = [
+  {v:'<', t:'<'}, {v:'<=', t:'≤'}, {v:'>', t:'>'}, {v:'>=', t:'≥'},
+  {v:'==', t:'='}, {v:'!=', t:'≠'},
+];
+
+// 指标 select options（按分类分组）
+const _fmIndOpts = (() => {
+  let h = '<option value="">选择指标…</option>';
+  for (const [, cat] of Object.entries(INDICATOR_LIBRARY)) {
+    h += `<optgroup label="${cat.name}">`;
+    for (const [k, info] of Object.entries(cat.items))
+      h += `<option value="${k}">${info.label}</option>`;
+    h += '</optgroup>';
+  }
+  return h;
+})();
+
+// 指标 key → label 映射
+const _fmIndLabels = (() => {
+  const m = {};
+  for (const [, cat] of Object.entries(INDICATOR_LIBRARY))
+    for (const [k, info] of Object.entries(cat.items)) m[k] = info.label;
+  return m;
+})();
+
+// ── 侧边栏 ──
+async function loadFormulas() {
+  try {
+    const r = await fetch('/api/formulas');
+    const j = await r.json();
+    _formulas = j.success ? (j.data || []) : [];
+  } catch { _formulas = []; }
+  renderFormulaLibrary();
+}
+
+function _fmExpr(f) {
+  const sep = f.logic === 'or' ? ' 或 ' : ' 且 ';
+  return (f.conditions || []).map(c => {
+    const lb = _fmIndLabels[c.indicator] || c.indicator;
+    const tf = c.timeframe || '1H';
+    return `${lb}(${tf}) ${c.operator} ${c.value}`;
+  }).join(sep);
+}
+
+function renderFormulaLibrary() {
+  const el = document.getElementById('formulaLibrary');
+  if (!_formulas.length) { el.innerHTML = '<div class="fm-empty-tip">暂无公式</div>'; return; }
+  el.innerHTML = _formulas.map(f => {
+    const expr = _fmExpr(f);
+    const safeName = f.name.replace(/'/g, "\\'");
+    return `<div class="fm-item" title="${expr}">
+      <span class="fm-item-dot" style="background:${f.color||'#6366f1'}"></span>
+      <span class="fm-item-name">${f.name}</span>
+      <span class="fm-item-actions">
+        <button class="fm-item-btn" onclick="openFormulaBuilder('edit','${f.formula_id}')" title="编辑">✎</button>
+        <button class="fm-item-btn" onclick="confirmDeleteFormula('${f.formula_id}','${safeName}')" title="删除">✕</button>
+      </span>
+    </div>`;
+  }).join('');
+}
+
+// ── 打开 / 关闭 ──
+function openFormulaBuilder(mode, fid) {
+  _fmConds = [];
+  _fmLogic = 'and';
+  document.getElementById('fmEditId').value = '';
+  document.getElementById('fmName').value = '';
+  document.getElementById('fmColor').value = '#6366f1';
+  document.getElementById('fmError').textContent = '';
+  document.getElementById('fmModalTitle').textContent = mode === 'edit' ? '编辑公式' : '新建公式';
+
+  if (mode === 'edit' && fid) {
+    const f = _formulas.find(x => x.formula_id === fid);
+    if (f) {
+      document.getElementById('fmEditId').value = f.formula_id;
+      document.getElementById('fmName').value = f.name;
+      document.getElementById('fmColor').value = f.color || '#6366f1';
+      _fmLogic = f.logic || 'and';
+      _fmConds = (f.conditions || []).map(c => ({
+        indicator: c.indicator,
+        timeframe: c.timeframe || '1H',
+        operator: c.operator,
+        value: c.value,
+      }));
+    }
+  }
+  if (!_fmConds.length) _fmConds.push({indicator:'', timeframe:'1H', operator:'<', value:''});
+
+  _fmSyncLogicBtns();
+  _fmRender();
+  document.getElementById('fmModalOverlay').style.display = 'flex';
+  setTimeout(() => document.getElementById('fmName').focus(), 60);
+}
+
+function closeFormulaBuilder() {
+  document.getElementById('fmModalOverlay').style.display = 'none';
+}
+
+// ── 逻辑切换 ──
+function setFmLogic(v) {
+  _fmLogic = v;
+  _fmSyncLogicBtns();
+  _fmRender();
+}
+function _fmSyncLogicBtns() {
+  document.querySelectorAll('.fm-logic-opt').forEach(b => b.classList.toggle('active', b.dataset.logic === _fmLogic));
+}
+
+// ── 条件 CRUD ──
+function addFmCondition() {
+  _fmConds.push({indicator:'', timeframe:'1H', operator:'<', value:''});
+  _fmRender();
+}
+function rmFmCond(i) {
+  _fmConds.splice(i, 1);
+  _fmRender();
+}
+function setFmCond(i, field, val) {
+  _fmConds[i][field] = val;
+  _fmUpdatePreview();
+}
+
+// ── 渲染条件表格 ──
+function _fmRender() {
+  const tbody = document.getElementById('fmCondBody');
+  const logicWord = _fmLogic === 'or' ? 'OR' : 'AND';
+  let html = '';
+
+  _fmConds.forEach((c, i) => {
+    // 逻辑分隔行
+    if (i > 0) html += `<tr class="fm-logic-sep"><td colspan="5">${logicWord}</td></tr>`;
+
+    // TF options
+    const tfOpts = _FM_TFS.map(t => `<option value="${t}"${c.timeframe===t?' selected':''}>${t}</option>`).join('');
+    // OP options
+    const opOpts = _FM_OPS.map(o => `<option value="${o.v}"${c.operator===o.v?' selected':''}>${o.t}</option>`).join('');
+
+    html += `<tr>
+      <td><select class="fm-sel fm-sel-ind" data-i="${i}" onchange="setFmCond(${i},'indicator',this.value)">${_fmIndOpts}</select></td>
+      <td><select class="fm-sel" onchange="setFmCond(${i},'timeframe',this.value)">${tfOpts}</select></td>
+      <td><select class="fm-sel" onchange="setFmCond(${i},'operator',this.value)">${opOpts}</select></td>
+      <td><input type="number" step="any" class="fm-num" value="${c.value===''?'':c.value}" placeholder="0"
+           oninput="setFmCond(${i},'value',this.value)"></td>
+      <td><button class="fm-del-btn" onclick="rmFmCond(${i})"${_fmConds.length<=1?' disabled':''}>&times;</button></td>
+    </tr>`;
+  });
+
+  tbody.innerHTML = html;
+  // select value 需要 innerHTML 之后设置
+  tbody.querySelectorAll('.fm-sel-ind').forEach(sel => {
+    sel.value = _fmConds[parseInt(sel.dataset.i)].indicator;
+  });
+  _fmUpdatePreview();
+}
+
+function _fmUpdatePreview() {
+  const el = document.getElementById('fmPreview');
+  const sep = _fmLogic === 'or' ? '  或  ' : '  且  ';
+  const filled = _fmConds.filter(c => c.indicator && c.value !== '');
+  if (!filled.length) { el.textContent = '—'; return; }
+  el.textContent = filled.map(c => {
+    const lb = _fmIndLabels[c.indicator] || c.indicator;
+    return `${lb}(${c.timeframe}) ${c.operator} ${c.value}`;
+  }).join(sep);
+}
+
+// ── 保存 ──
+async function saveFormula() {
+  const id = document.getElementById('fmEditId').value;
+  const name = document.getElementById('fmName').value.trim();
+  const color = document.getElementById('fmColor').value;
+  const errEl = document.getElementById('fmError');
+  errEl.textContent = '';
+
+  if (!name) { errEl.textContent = '请填写公式名称'; document.getElementById('fmName').focus(); return; }
+
+  const valid = _fmConds.filter(c => c.indicator && c.value !== '');
+  if (!valid.length) { errEl.textContent = '请至少完成一个条件'; return; }
+
+  const payload = {
+    name, color, logic: _fmLogic,
+    conditions: valid.map(c => ({
+      indicator: c.indicator,
+      timeframe: c.timeframe,
+      operator: c.operator,
+      value: parseFloat(c.value),
+    })),
+  };
+
+  try {
+    const r = await fetch(id ? `/api/formulas/${id}` : '/api/formulas', {
+      method: id ? 'PUT' : 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload),
+    });
+    const j = await r.json();
+    if (j.success) { closeFormulaBuilder(); await loadFormulas(); }
+    else errEl.textContent = j.error || '保存失败';
+  } catch { errEl.textContent = '网络错误'; }
+}
+
+// ── 删除 ──
+async function confirmDeleteFormula(id, name) {
+  if (!confirm(`确定删除公式「${name}」？`)) return;
+  try {
+    const r = await fetch(`/api/formulas/${id}`, {method:'DELETE'});
+    const j = await r.json();
+    if (j.success) await loadFormulas();
+    else alert(j.error || '删除失败');
+  } catch { alert('网络错误'); }
+}
+
+// ─── Init ───
+renderIndicatorLibrary();
+loadFormulas();
+(function() {
+  // 恢复上次选择的策略
+  const lastId = localStorage.getItem('ra_last_strategy');
+  const target = lastId && document.querySelector(`.ra-strat-item[data-id="${lastId}"]`);
+  const el = target || document.querySelector('.ra-strat-item');
+  if (el) selectStrategy(parseInt(el.dataset.id));
+})();
+</script>
+{% endblock %}
