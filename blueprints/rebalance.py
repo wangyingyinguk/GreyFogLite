@@ -4,13 +4,12 @@ import logging
 import os
 import json
 import math
-import copy
 import time as _time
 from datetime import datetime
 
 from flask import Blueprint, render_template, request, jsonify
 from config import TRADE_LISTS_DIR, REBALANCED_DIR
-from core.data_io import (load_strategies, get_strategy, load_groups, get_group, update_group)
+from core.data_io import load_strategies, get_strategy
 from core.parser import parse_trade_list
 from core.metrics import identify_decisions, calculate_metrics
 from core.cache import cached_parse, cached_decisions
@@ -18,7 +17,6 @@ from core.regime_trade_analyzer import (
     list_rebalanced, load_rebalanced, delete_rebalanced,
     apply_rebalance_to_decisions, compute_comparison,
 )
-from core.group_rebalance import backtest_group_rebalance
 from core.regression_engine import (
     match_decisions_multi_tf, REGRESSION_FEATURES,
     get_cached_regression_result,
@@ -35,180 +33,6 @@ def _clean_curve(curve, max_pts=300):
     """裁剪资金曲线到最多 max_pts 个点，返回精简字典列表。"""
     pts = curve[-max_pts:] if len(curve) > max_pts else curve
     return [{'date': str(p.get('date', '')), 'equity': p.get('equity', 0)} for p in pts]
-
-
-# ============================== 组合调仓 ==============================
-
-def _build_group_context(group_id):
-    """构建组合调仓所需的上下文（group, strategies_info, decisions_map, start_year）。"""
-    group = get_group(group_id)
-    if not group:
-        return None, None, None, None, '策略组不存在'
-
-    strategies = load_strategies()
-    group_strategies = [s for s in strategies if s['id'] in group.get('strategy_ids', [])]
-
-    saved_alloc = group.get('saved_allocations', {})
-    total_capital = group.get('saved_total_capital', None) or group['total_capital']
-
-    adjusted_strategies = []
-    for s in group_strategies:
-        s_adj = dict(s)
-        s_adj['original_capital'] = s['initial_capital']
-        if str(s['id']) in saved_alloc:
-            s_adj['initial_capital'] = saved_alloc[str(s['id'])]
-        adjusted_strategies.append(s_adj)
-
-    decisions_map = {}
-    all_years = set()
-    for s in adjusted_strategies:
-        filepath = os.path.join(TRADE_LISTS_DIR, s.get('trade_list_file', ''))
-        if os.path.exists(filepath):
-            try:
-                decisions = cached_decisions(filepath)
-                decisions_map[s['id']] = decisions
-                years = set(d['exit_time'].year for d in decisions if d.get('exit_time'))
-                all_years.update(years)
-            except Exception:
-                log.debug('加载决策失败 strategy=%s', s.get('name', s['id']))
-
-    start_year = min(all_years) if all_years else 2024
-
-    return group, adjusted_strategies, decisions_map, start_year, None
-
-
-@bp.route('/api/group/<int:group_id>/rebalance-backtest', methods=['POST'])
-def api_group_rebalance_backtest(group_id):
-    """组合级回测：原始配比 vs 前置市场环境动态调仓后。"""
-    group, strategies, decisions_map, start_year, err = _build_group_context(group_id)
-    if err:
-        return jsonify({'success': False, 'error': err}), 404
-
-    data = request.get_json(silent=True) or {}
-    req_start = data.get('start_year', start_year)
-    req_end = data.get('end_year', None)
-
-    total_capital = group.get('saved_total_capital', None) or group['total_capital']
-
-    try:
-        result = backtest_group_rebalance(
-            strategies, decisions_map, total_capital,
-            start_year=req_start, end_year=req_end
-        )
-        return jsonify({'success': True, **result})
-    except Exception as e:
-        log.exception('组合调仓回测失败 group_id=%s', group_id)
-        return jsonify({'success': False, 'error': str(e)}), 500
-
-
-@bp.route('/api/group/<int:group_id>/rebalance-apply', methods=['POST'])
-def api_group_rebalance_apply(group_id):
-    """应用调仓建议到 saved_allocations。"""
-    group = get_group(group_id)
-    if not group:
-        return jsonify({'success': False, 'error': '策略组不存在'}), 404
-
-    data = request.get_json(silent=True) or {}
-    new_allocations = data.get('allocations', {})
-    if not new_allocations:
-        return jsonify({'success': False, 'error': '缺少 allocations 参数'}), 400
-
-    group['saved_allocations'] = {str(k): float(v) for k, v in new_allocations.items()}
-    update_group(group_id, group)
-
-    return jsonify({'success': True, 'message': '调仓配比已保存'})
-
-
-@bp.route('/api/groups-list')
-def api_groups_list():
-    """轻量组合列表，供动态调仓页面下拉框使用。"""
-    groups = load_groups()
-    strategies = load_strategies()
-    sid_name = {s['id']: s['name'] for s in strategies}
-
-    sid_type = {s['id']: s.get('strategy_type', 'mean_reversion') for s in strategies}
-
-    result = []
-    for g in groups:
-        sids = g.get('strategy_ids', [])
-        plans = g.get('plans', [])
-        result.append({
-            'id': g['id'],
-            'name': g['name'],
-            'total_capital': g.get('total_capital', 0),
-            'strategy_ids': sids,
-            'strategy_names': {sid: sid_name.get(sid, f'#{sid}') for sid in sids},
-            'strategy_types': {sid: sid_type.get(sid, 'mean_reversion') for sid in sids},
-            'plans': [{'id': p['id'], 'name': p['name'],
-                        'allocations': p.get('allocations', {}),
-                        'total_capital': p.get('total_capital', 0)} for p in plans],
-            'saved_allocations': g.get('saved_allocations', {}),
-            'saved_total_capital': g.get('saved_total_capital', None),
-            'final_plan_id': g.get('final_plan_id', None),
-        })
-    return jsonify({'success': True, 'groups': result})
-
-
-@bp.route('/api/rebalance/group-backtest', methods=['POST'])
-def api_rebalance_group_backtest():
-    """组合调仓回测（独立工作台版），支持指定方案和策略子集。"""
-    data = request.get_json(silent=True) or {}
-    group_id = data.get('group_id')
-    if not group_id:
-        return jsonify({'success': False, 'error': '缺少 group_id'}), 400
-
-    group, strategies, decisions_map, start_year, err = _build_group_context(group_id)
-    if err:
-        return jsonify({'success': False, 'error': err}), 404
-
-    # —— 方案覆盖 ——
-    plan_id = data.get('plan_id')
-    if plan_id is not None:
-        plans = group.get('plans', [])
-        plan = next((p for p in plans if p['id'] == plan_id), None)
-        if plan:
-            plan_alloc = plan.get('allocations', {})
-            plan_total = plan.get('total_capital', None)
-            # 用方案配比覆盖策略资金
-            for s in strategies:
-                if str(s['id']) in plan_alloc:
-                    s['initial_capital'] = plan_alloc[str(s['id'])]
-            if plan_total:
-                group['total_capital'] = plan_total
-
-    # —— 调仓方案加载 ——
-    rb_plan_ids = data.get('rb_plan_ids', {})  # {"strategy_id": "rb_id"}
-    rb_plans = {}
-    if rb_plan_ids:
-        for sid_str, rb_id in rb_plan_ids.items():
-            rd = load_rebalanced(rb_id)
-            if rd:
-                rb_plans[int(sid_str)] = rd
-
-    # —— 策略子集过滤 ——
-    filter_sids = data.get('strategy_ids')
-    if filter_sids:
-        filter_set = set(filter_sids)
-        strategies = [s for s in strategies if s['id'] in filter_set]
-        decisions_map = {k: v for k, v in decisions_map.items() if k in filter_set}
-
-    if not strategies:
-        return jsonify({'success': False, 'error': '无有效策略参与回测'}), 400
-
-    total_capital = group.get('saved_total_capital', None) or group['total_capital']
-    req_start = data.get('start_year', start_year)
-    req_end = data.get('end_year', None)
-
-    try:
-        result = backtest_group_rebalance(
-            strategies, decisions_map, total_capital,
-            start_year=req_start, end_year=req_end,
-            rb_plans=rb_plans if rb_plans else None
-        )
-        return jsonify({'success': True, **result})
-    except Exception as e:
-        log.exception('独立工作台回测失败 group_id=%s', data.get('group_id'))
-        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @bp.route('/rebalance')
@@ -229,26 +53,8 @@ def rebalance_page():
                 'strategy_type': s.get('strategy_type', ''),
                 'decision_count': s.get('decision_count', 0),
             })
-    # 组合列表（组合调仓模式使用）
-    groups = load_groups()
-    groups_for_tpl = []
-    sid_name = {s['id']: s['name'] for s in all_strategies}
-    for g in groups:
-        sids = g.get('strategy_ids', [])
-        groups_for_tpl.append({
-            'id': g['id'],
-            'name': g['name'],
-            'total_capital': g.get('total_capital', 0),
-            'strategy_ids': sids,
-            'strategy_names': {str(sid): sid_name.get(sid, f'#{sid}') for sid in sids},
-            'plans': g.get('plans', []),
-            'saved_allocations': g.get('saved_allocations', {}),
-            'saved_total_capital': g.get('saved_total_capital', None),
-            'final_plan_id': g.get('final_plan_id', None),
-        })
 
-    return render_template('rebalance.html', strategies=strategies,
-                           groups=groups_for_tpl)
+    return render_template('rebalance.html', strategies=strategies)
 
 
 @bp.route('/api/rebalance/regression-preview', methods=['POST'])

@@ -5,7 +5,6 @@
 
 消费者:
     - blueprints/rebalance.py  → list/load/delete/apply/compare
-    - core/group_rebalance.py  → apply_rebalance_to_decisions
 """
 
 import os

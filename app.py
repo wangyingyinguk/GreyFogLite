@@ -1,6 +1,6 @@
 """灰雾Lite — 本地策略分析工具（Flask 入口）
 
-7 个模块：交易策略 / 市场回归 / 组合分析 / 动态调仓 / K线行情 / 宏观周期 / 设置
+6 个模块：交易策略 / K线行情 / 市场回归 / 动态调仓 / 宏观周期 / 设置
 纯本地自用：无执行域、无云部署、无登录。
 """
 
@@ -51,13 +51,12 @@ def format_hours(value):
 
 from blueprints.strategy import bp as strategy_bp
 from blueprints.group import bp as group_bp
-from blueprints.portfolio import bp as portfolio_bp
 from blueprints.rebalance import bp as rebalance_bp
 from blueprints.market import bp as market_bp
 from blueprints.kline import bp as kline_bp
 from blueprints.settings import bp as settings_bp
 
-for _bp in (strategy_bp, group_bp, portfolio_bp, rebalance_bp, market_bp, kline_bp, settings_bp):
+for _bp in (strategy_bp, group_bp, rebalance_bp, market_bp, kline_bp, settings_bp):
     app.register_blueprint(_bp)
 
 

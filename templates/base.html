@@ -98,10 +98,9 @@
 
     <div class="navbar-nav">
         <a href="/backtesting" class="nav-link {% if request.endpoint in ('backtesting', 'strategy.strategy_detail', 'group.group_detail', 'strategy.strategy_create', 'group.group_create', 'strategy.strategy_docs') %}active{% endif %}">交易策略</a>
-        <a href="{{ url_for('market.regression_analysis_page') }}" class="nav-link {% if request.endpoint == 'market.regression_analysis_page' %}active{% endif %}">市场回归</a>
-        <a href="{{ url_for('portfolio.portfolio_analysis_page') }}" class="nav-link {% if request.endpoint == 'portfolio.portfolio_analysis_page' %}active{% endif %}">组合分析</a>
-        <a href="{{ url_for('rebalance.rebalance_page') }}" class="nav-link {% if request.endpoint == 'rebalance.rebalance_page' %}active{% endif %}">动态调仓</a>
         <a href="{{ url_for('kline.kline_page') }}" class="nav-link {% if request.endpoint == 'kline.kline_page' %}active{% endif %}">K线行情</a>
+        <a href="{{ url_for('market.regression_analysis_page') }}" class="nav-link {% if request.endpoint == 'market.regression_analysis_page' %}active{% endif %}">市场回归</a>
+        <a href="{{ url_for('rebalance.rebalance_page') }}" class="nav-link {% if request.endpoint == 'rebalance.rebalance_page' %}active{% endif %}">动态调仓</a>
         <a href="{{ url_for('market.market_analysis') }}" class="nav-link {% if request.endpoint == 'market.market_analysis' %}active{% endif %}">宏观周期</a>
         <a href="{{ url_for('settings.settings_page') }}" class="nav-link {% if request.endpoint == 'settings.settings_page' %}active{% endif %}" style="font-size:0.82rem;">⚙ 设置</a>
         <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="切换主题">🌙</button>
