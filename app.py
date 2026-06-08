@@ -7,7 +7,7 @@
 import os
 import logging
 from dotenv import load_dotenv
-from flask import Flask, render_template, jsonify, redirect, request
+from flask import Flask, render_template, jsonify, redirect
 
 load_dotenv(override=True)
 
@@ -23,12 +23,6 @@ app = Flask(__name__)
 app.secret_key = os.environ.get('FLASK_SECRET_KEY', 'greyfog-lite-local')
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB
 app.json.sort_keys = False  # 保留 dict 插入顺序
-
-
-@app.context_processor
-def inject_system_context():
-    """灰雾Lite 单系统，导航固定上下文。"""
-    return {'current_system': 'backtesting', 'greyfog_mode': 'full', 'cloud_modules': []}
 
 
 @app.template_filter('fmth')

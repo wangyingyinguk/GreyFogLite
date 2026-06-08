@@ -19,68 +19,11 @@
     </script>
     {% block head %}{% endblock %}
     <style>
-    /* Logo + 系统切换组 */
+    /* 导航栏左侧 Logo */
     .navbar-left {
         display: flex;
         align-items: center;
         gap: 0;
-        flex-shrink: 0;
-    }
-    /* 系统切换下拉 */
-    .system-switcher {
-        position: relative;
-        margin-left: 8px;
-        margin-right: 12px;
-    }
-    .system-switcher-btn {
-        background: none;
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        padding: 4px 10px;
-        font-size: 0.78rem;
-        font-family: inherit;
-        font-weight: 600;
-        color: var(--text-secondary);
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        transition: border-color 0.15s;
-    }
-    .system-switcher-btn:hover { border-color: var(--accent); }
-    .system-switcher-btn .arrow { font-size: 0.6rem; opacity: 0.6; }
-    .system-switcher-menu {
-        display: none;
-        position: absolute;
-        top: calc(100% + 4px);
-        left: 0;
-        background: #fff;
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        box-shadow: 0 4px 16px rgba(0,0,0,0.1);
-        min-width: 120px;
-        z-index: 999;
-        overflow: hidden;
-    }
-    .system-switcher.open .system-switcher-menu { display: block; }
-    .system-switcher-menu a {
-        display: block;
-        padding: 8px 14px;
-        font-size: 0.82rem;
-        color: var(--text-heading);
-        text-decoration: none;
-        transition: background 0.1s;
-    }
-    .system-switcher-menu a:hover { background: var(--bg-hover); }
-    .system-switcher-menu a.current {
-        color: var(--accent);
-        font-weight: 600;
-    }
-    .nav-separator {
-        width: 1px;
-        height: 16px;
-        background: var(--border);
-        margin: 0 4px;
         flex-shrink: 0;
     }
     </style>
@@ -158,12 +101,6 @@ document.addEventListener('DOMContentLoaded', function() {
             setTimeout(function() { flashBox.remove(); }, 400);
         }, 3000);
     }
-
-    // 点击外部关闭系统切换下拉
-    document.addEventListener('click', function(e) {
-        var sw = document.getElementById('systemSwitcher');
-        if (sw && !sw.contains(e.target)) sw.classList.remove('open');
-    });
 });
 </script>
 {% block scripts %}{% endblock %}

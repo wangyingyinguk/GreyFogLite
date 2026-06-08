@@ -540,7 +540,7 @@ def strategy_docs(strategy_id):
 
 @bp.route('/api/strategy/<int:strategy_id>/source-code', methods=['POST'])
 def save_source_code(strategy_id):
-    """保存策略源代码到 data/source_codes/{id}.pine（不入 git）"""
+    """保存策略源代码到 data/source_codes/{id}.pine"""
     if not get_strategy(strategy_id):
         return jsonify({'error': '策略不存在'}), 404
     data = request.get_json()
