@@ -362,11 +362,16 @@ document.getElementById('groupDeleteDialog').addEventListener('click', function(
 });
 
 // ---- 下拉菜单控制 ----
+// 浮窗用 position:fixed + 视口坐标定位；但祖先 .card 有 backdrop-filter，
+// 会劫持 fixed 的包含块并被 overflow:hidden 裁切。故打开时把浮窗 portal 到 body，
+// 让视口坐标重新生效，定位始终相对按钮本身（不再受容器高度影响）。
 function toggleDropdown(btn) {
-    var menu = btn.parentElement.querySelector('.action-dropdown-menu');
+    var menu = btn._menu || btn.parentElement.querySelector('.action-dropdown-menu');
+    btn._menu = menu;  // 缓存：移到 body 后仍可通过按钮找到
     var isOpen = menu.classList.contains('show');
     closeAllDropdowns();
     if (!isOpen) {
+        if (menu.parentElement !== document.body) document.body.appendChild(menu);
         var rect = btn.getBoundingClientRect();
         menu.style.top = (rect.bottom + 4) + 'px';
         menu.style.right = (window.innerWidth - rect.right) + 'px';
